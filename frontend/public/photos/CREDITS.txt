@@ -1,0 +1,16 @@
+Photos Unsplash, licence https://unsplash.com/license (usage commercial gratuit, sans autorisation).
+Elles illustrent le site et les établissements de démonstration. Ne pas les utiliser pour présenter un établissement réel.
+
+reunion-equipe      https://unsplash.com/photos/faEfWCdOKIg
+atelier-equipe      https://unsplash.com/photos/rg1y72eKw6o
+participantes       https://unsplash.com/photos/sGZHWfZunqA
+hotel-piscine       https://unsplash.com/photos/D1yT791Nf9A
+hotel-facade        https://unsplash.com/photos/dEtdSlO2uSY
+residence-jardin    https://unsplash.com/photos/heEVYOEKo10
+terrasse            https://unsplash.com/photos/N8QncNI5i_M
+centre-conference   https://unsplash.com/photos/e8vpMwMXDqI
+reception           https://unsplash.com/photos/QyOzpgW-pHw
+salle-atelier       https://unsplash.com/photos/3nZvopHDspI
+salle-conseil       https://unsplash.com/photos/GWe0dlVD9e0
+salle-bois          https://unsplash.com/photos/rr12y4qEbps
+goree               https://unsplash.com/photos/7OVL_rjXSSM
