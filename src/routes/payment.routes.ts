@@ -5,7 +5,7 @@ import { authorizeRoles } from "../middlewares/rbac.middleware";
 import { validate } from "../middlewares/validate.middleware";
 import { verifyWebhookSignature } from "../middlewares/webhook.middleware";
 import { env } from "../config/env";
-import { InitiatePaymentSchema, PaymentWebhookSchema } from "../dtos";
+import { InitiatePaymentSchema, PaymentWebhookSchema, RecordRefundSchema } from "../dtos";
 
 const router = Router();
 
@@ -22,6 +22,8 @@ router.post(
   validate(InitiatePaymentSchema),
   PaymentController.initiate
 );
+
+router.post("/refunds", authorizeRoles(["HOTEL_ADMIN", "HOTEL_FINANCE"]), validate(RecordRefundSchema), PaymentController.refund);
 
 router.get(
   "/status/:transactionRef",

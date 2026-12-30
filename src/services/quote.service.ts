@@ -2,7 +2,7 @@ import { prisma } from "../config/db";
 import { CreateQuoteInput } from "../dtos";
 import { TokenPayload } from "../utils/auth";
 import { requireHotel, requireOrg } from "../utils/access";
-import { badRequest, conflict, notFound } from "../utils/errors";
+import { badRequest, conflict, forbidden, notFound } from "../utils/errors";
 import { newReference } from "../utils/reference";
 import { bedroomStock } from "./availability.service";
 import { NotificationService } from "./notification.service";
@@ -22,6 +22,9 @@ export class QuoteService {
     if (totalAmountCfa <= 0) {
       throw badRequest("Le montant total du devis doit être supérieur à zéro.");
     }
+
+    const hotel = await prisma.establishment.findUnique({ where: { id: establishmentId }, select: { status: true } });
+    if (hotel?.status !== "ACTIVE") throw forbidden("Votre établissement n'est pas actif sur la plateforme. Contactez l'équipe SeminairePro.");
 
     const rfq = await prisma.eventRequest.findFirst({
       where: { id: input.eventRequestId, status: { not: "DRAFT" }, targets: { some: { establishmentId } } },
@@ -109,7 +112,7 @@ export class QuoteService {
   private static async findPending(quoteId: string, user: TokenPayload) {
     const quote = await prisma.quote.findFirst({
       where: { id: quoteId, eventRequest: { organizationId: requireOrg(user) } },
-      include: { eventRequest: true },
+      include: { eventRequest: true, establishment: { select: { status: true } } },
     });
     if (!quote) throw notFound("Devis non trouvé.");
     if (quote.status !== "PENDING") throw conflict("Une décision a déjà été prise sur ce devis.");
@@ -122,6 +125,7 @@ export class QuoteService {
   static async acceptQuote(quoteId: string, user: TokenPayload) {
     const quote = await this.findPending(quoteId, user);
     if (quote.validUntil < new Date()) throw conflict("Ce devis n'est plus valable.", "QUOTE_EXPIRED");
+    if (quote.establishment.status !== "ACTIVE") throw conflict("Cet établissement n'est plus disponible sur la plateforme.", "HOTEL_UNAVAILABLE");
 
     const updatedQuote = await prisma.$transaction(async (tx) => {
       // One decision at a time for a given request

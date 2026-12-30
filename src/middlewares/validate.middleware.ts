@@ -18,7 +18,7 @@ export function validate(schema: ZodTypeAny) {
           error: {
             code: "VALIDATION_ERROR",
             message: "Données de la requête invalides.",
-            details: error.errors.map((e) => ({
+            details: error.issues.map((e) => ({
               field: e.path.join("."),
               message: e.message,
             })),

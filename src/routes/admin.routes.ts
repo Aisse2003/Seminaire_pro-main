@@ -3,7 +3,7 @@ import { AdminController } from "../controllers/admin.controller";
 import { authenticate } from "../middlewares/auth.middleware";
 import { authorizeRoles } from "../middlewares/rbac.middleware";
 import { validate } from "../middlewares/validate.middleware";
-import { AccountStatusSchema, SubscriptionSchema, TeamRoleSchema } from "../dtos";
+import { AccountStatusSchema, SubscriptionSchema, TeamRoleSchema, ValidateHotelSchema } from "../dtos";
 
 const router = Router();
 
@@ -18,6 +18,7 @@ router.get(
 router.post(
   "/hotels/:id/validate",
   authorizeRoles(["SUPER_ADMIN", "PARTNER_MANAGER"]),
+  validate(ValidateHotelSchema),
   AdminController.validateHotel
 );
 

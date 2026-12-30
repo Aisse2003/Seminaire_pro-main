@@ -23,8 +23,7 @@ export class AdminController {
         });
       }
 
-      const { approve } = req.body;
-      const result = await AdminService.validateHotel(req.params.id, Boolean(approve), adminUserId);
+      const result = await AdminService.validateHotel(req.params.id, req.body.approve, adminUserId);
       return res.status(200).json({ success: true, data: result });
     } catch (err) {
       next(err);

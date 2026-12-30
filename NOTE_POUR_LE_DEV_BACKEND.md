@@ -8,7 +8,7 @@ Le backend a été corrigé et complété pendant l'intégration du frontend. Ce
 2. Compléter `.env` avec les nouvelles variables de `.env.example`. `JWT_SECRET` est maintenant obligatoire.
 3. Base neuve : `npx prisma migrate deploy`. Base existante créée avec `db push` : faire une sauvegarde, puis `npx prisma migrate resolve --applied 20261230100000_init` et `npx prisma migrate deploy`.
 
-La seconde migration ajoute `messages.establishmentId` et `reviews.rejectedAt`, et rattache les anciens messages des hôtels à leur conversation. La troisième (`20261230160000_cahier_des_charges`) ajoute les galeries de photos, les certifications, la pièce jointe des demandes et le refus d'une demande.
+La seconde migration ajoute `messages.establishmentId` et `reviews.rejectedAt`, et rattache les anciens messages des hôtels à leur conversation. La troisième (`20261230160000_cahier_des_charges`) ajoute les galeries de photos, les certifications, la pièce jointe des demandes et le refus d'une demande. La quatrième (`20261230200000_remboursements_et_sessions`) ajoute la table `refunds` et `users.passwordChangedAt`.
 
 ## Sécurité
 
@@ -46,7 +46,9 @@ La seconde migration ajoute `messages.establishmentId` et `reviews.rejectedAt`, 
 | `GET /establishments/availability-blocks`, `DELETE .../:id` | Dates bloquées |
 | `GET /reviews/pending` | Avis à modérer |
 | `POST /notifications/read` | Tout marquer comme lu |
-| `POST /uploads` | Image ou PDF, 5 Mo maximum |
+| `POST /uploads` | Image ou PDF, 5 Mo maximum. Avec `isPrivate: true`, le fichier est une pièce jointe protégée |
+| `GET /uploads/documents/:ownerId/:name` | Pièce jointe, pour les participants à la demande |
+| `POST /payments/refunds` | L'hôtel enregistre un remboursement, et la part conservée après une annulation |
 | `GET /invoices/:reservationId/pdf` | Facture en PDF |
 
 | `PUT` et `DELETE /event-requests/:id` | Modifier, envoyer ou supprimer un brouillon (`draft: true` à la création) |
@@ -69,8 +71,8 @@ La seconde migration ajoute `messages.establishmentId` et `reviews.rejectedAt`, 
 1. **Paiement réel.** `initiatePayment` ne contacte aucun opérateur. La signature des webhooks suit un format générique : il faudra l'adapter au format exact de Wave et d'Orange Money, avec leurs comptes marchands.
 2. **SMTP.** À configurer pour que les e-mails partent. L'envoi réel n'a pas été testé.
 3. **Session d'un collaborateur retiré.** Son jeton reste valable jusqu'à son expiration, un jour au maximum.
-4. **Fichiers envoyés.** Ils sont accessibles à toute personne qui connaît leur adresse, impossible à deviner. À déplacer derrière une autorisation si les documents sont sensibles. Le dossier `uploads/` est à sauvegarder.
-5. **Remboursements.** Un paiement reçu après une annulation est enregistré, mais son remboursement reste manuel.
+4. **Anciennes pièces jointes.** Les nouvelles sont protégées, dans `DOCUMENT_DIR`. Celles envoyées avant restent ouvertes à toute personne qui connaît leur adresse. Les dossiers `uploads/` et `documents-prives/` sont à sauvegarder.
+5. **Remboursements.** L'hôtel les enregistre et la commission suit, mais le virement reste à faire à la main : aucun opérateur n'est branché.
 6. **Double authentification et SMS.** Prévus au cahier des charges, non réalisés.
 7. **Stock de chambres.** Il est décompté par nuit, tous types confondus : la demande ne précise pas le type voulu.
 

@@ -1,8 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 import { prisma } from "../config/db";
-import { InitiatePaymentInput } from "../dtos";
+import { InitiatePaymentInput, RecordRefundInput } from "../dtos";
 import { TokenPayload } from "../utils/auth";
-import { assertOwner } from "../utils/access";
+import { assertOwner, requireHotel } from "../utils/access";
 import { badRequest, conflict, notFound } from "../utils/errors";
 import { newReference } from "../utils/reference";
 import { lockReservation } from "./availability.service";
@@ -12,6 +12,17 @@ import { NotificationService } from "./notification.service";
 export async function amountPaid(db: Pick<PrismaClient, "payment">, reservationId: string): Promise<number> {
   const { _sum } = await db.payment.aggregate({ where: { reservationId, status: "SUCCESS" }, _sum: { amountCfa: true } });
   return Number(_sum.amountCfa ?? 0);
+}
+
+/** Money to give back: everything received once cancelled, otherwise the excess, minus what the hotel already settled. */
+export async function refundDue(
+  db: Pick<PrismaClient, "payment" | "refund">,
+  reservation: { id: string; status: string; totalPriceCfa: unknown }
+): Promise<number> {
+  const paid = await amountPaid(db, reservation.id);
+  const { _sum } = await db.refund.aggregate({ where: { reservationId: reservation.id }, _sum: { amountCfa: true, keptCfa: true } });
+  const owed = reservation.status === "CANCELLED" ? paid : paid - Number(reservation.totalPriceCfa);
+  return Math.max(0, owed - Number(_sum.amountCfa ?? 0) - Number(_sum.keptCfa ?? 0));
 }
 
 /** A payment that was started holds its amount this long. After that, it is considered abandoned. */
@@ -100,7 +111,7 @@ export class PaymentService {
           providerRaw: JSON.stringify(providerRawData || {}),
         },
       });
-      if (status !== "SUCCESS") return { payment, updatedPayment, overpaid: 0 };
+      if (status !== "SUCCESS") return { payment, updatedPayment, overpaid: 0, cancelled: false };
 
       const total = Number(payment.reservation.totalPriceCfa);
       const paid = await amountPaid(tx, payment.reservationId);
@@ -138,18 +149,20 @@ export class PaymentService {
           },
         });
       }
-      return { payment, updatedPayment, overpaid };
+      return { payment, updatedPayment, overpaid, cancelled: payment.reservation.status === "CANCELLED" };
     });
 
     if (!result) return { message: "Paiement déjà validé." };
 
-    const { payment, updatedPayment, overpaid } = result;
+    const { payment, updatedPayment, overpaid, cancelled } = result;
     const { organizationId, establishmentId, bookingNumber } = payment.reservation;
     const label = `${Number(payment.amountCfa)} FCFA, réservation ${bookingNumber}.`;
     if (status === "SUCCESS") {
       await NotificationService.notifyOrganization(organizationId, "Paiement reçu", label, ["ORG_ADMIN", "ORG_FINANCE"]);
       await NotificationService.notifyHotels([establishmentId], "Paiement reçu", label, ["HOTEL_ADMIN", "HOTEL_FINANCE", "HOTEL_RESERVATION"]);
-      if (overpaid) {
+      if (cancelled) {
+        await NotificationService.notifyHotels([establishmentId], "Remboursement à traiter", `${Number(payment.amountCfa)} FCFA reçus après l'annulation. Réservation ${bookingNumber}.`, ["HOTEL_ADMIN", "HOTEL_FINANCE"]);
+      } else if (overpaid) {
         const excess = `${overpaid} FCFA reçus en trop, à rembourser. Réservation ${bookingNumber}.`;
         await NotificationService.notifyOrganization(organizationId, "Trop-perçu", excess, ["ORG_ADMIN", "ORG_FINANCE"]);
         await NotificationService.notifyHotels([establishmentId], "Trop-perçu", excess, ["HOTEL_ADMIN", "HOTEL_FINANCE"]);
@@ -158,6 +171,59 @@ export class PaymentService {
       await NotificationService.notifyOrganization(organizationId, "Paiement échoué", label, ["ORG_ADMIN", "ORG_FINANCE"]);
     }
     return updatedPayment;
+  }
+
+  /**
+   * The hotel records what it gave back, and what it keeps under its cancellation policy.
+   * The transfer itself is made by the hotel: no payment operator is connected yet.
+   */
+  static async recordRefund(input: RecordRefundInput, user: TokenPayload) {
+    const establishmentId = requireHotel(user);
+    const { refund, reservation, left } = await prisma.$transaction(async (tx) => {
+      await lockReservation(tx, input.reservationId);
+      const reservation = await tx.reservation.findFirst({ where: { id: input.reservationId, establishmentId } });
+      if (!reservation) throw notFound("Réservation non trouvée.");
+      const due = await refundDue(tx, reservation);
+      if (due <= 0) throw conflict("Aucun remboursement n'est dû pour cette réservation.", "NOTHING_TO_REFUND");
+      if (input.keptCfa > 0 && reservation.status !== "CANCELLED") {
+        throw badRequest("Un trop-perçu doit être remboursé en entier.", "OVERPAYMENT_NOT_KEEPABLE");
+      }
+      if (input.amountCfa + input.keptCfa > due) throw badRequest(`Le total dépasse le montant à traiter (${due} FCFA).`, "AMOUNT_TOO_HIGH");
+
+      const refund = await tx.refund.create({
+        data: { reservationId: reservation.id, amountCfa: input.amountCfa, keptCfa: input.keptCfa, note: input.note },
+      });
+
+      // The platform only takes its share of what the hotel really keeps
+      const commission = await tx.commission.findUnique({ where: { reservationId: reservation.id } });
+      if (commission) {
+        const { _sum } = await tx.refund.aggregate({ where: { reservationId: reservation.id }, _sum: { amountCfa: true } });
+        const net = (await amountPaid(tx, reservation.id)) - Number(_sum.amountCfa ?? 0);
+        const base = Math.min(net, Number(reservation.totalPriceCfa));
+        await tx.commission.update({ where: { id: commission.id }, data: { amountCfa: Math.round((base * commission.ratePercentage) / 100) } });
+      }
+
+      // Audit Log
+      await tx.auditLog.create({
+        data: {
+          userId: user.userId,
+          action: "RECORD_REFUND",
+          entity: "Reservation",
+          entityId: reservation.id,
+          payloadAfter: JSON.stringify({ amountCfa: input.amountCfa, keptCfa: input.keptCfa, note: input.note }),
+        },
+      });
+      return { refund, reservation, left: due - input.amountCfa - input.keptCfa };
+    });
+
+    const kept = input.keptCfa ? ` ${input.keptCfa} FCFA conservés par l'établissement. Motif : ${input.note}` : "";
+    await NotificationService.notifyOrganization(
+      reservation.organizationId,
+      input.amountCfa ? "Remboursement enregistré" : "Annulation sans remboursement",
+      `${input.amountCfa} FCFA remboursés, réservation ${reservation.bookingNumber}.${kept}`,
+      ["ORG_ADMIN", "ORG_FINANCE"]
+    );
+    return { refund, refundDueCfa: left };
   }
 
   /**

@@ -61,6 +61,8 @@ SMTP_FROM="SeminairePro <no-reply@seminairepro.sn>"
 
 # 6. Dossiers de Stockage des Fichiers et Factures PDF
 UPLOAD_DIR=./public/uploads
+# Pièces jointes des demandes et messages : hors de tout dossier servi par Nginx, à sauvegarder
+DOCUMENT_DIR=./documents-prives
 PDF_STORAGE_DIR=./public/invoices
 ```
 

@@ -70,8 +70,11 @@ export function useRefresh() {
     client.invalidateQueries({ predicate: (q) => prefixes.some((p) => String(q.queryKey[0]).startsWith(p)) });
 }
 
-/** Envoie une image ou un PDF (5 Mo maximum) et renvoie son adresse. */
-export async function uploadFile(file: File): Promise<string> {
+/**
+ * Envoie une image ou un PDF (5 Mo maximum) et renvoie son adresse.
+ * `isPrivate` : pièce jointe, lisible seulement par les participants à la demande.
+ */
+export async function uploadFile(file: File, isPrivate = false): Promise<string> {
   if (file.size > 5 * 1024 * 1024) throw new ApiError("Le fichier dépasse 5 Mo.", 0, "TOO_LARGE");
   const contentBase64 = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -79,7 +82,7 @@ export async function uploadFile(file: File): Promise<string> {
     reader.onerror = () => reject(new ApiError("Le fichier n'a pas pu être lu.", 0, "FILE"));
     reader.readAsDataURL(file);
   });
-  return (await api<{ url: string }>("/uploads", "POST", { contentBase64 })).url;
+  return (await api<{ url: string }>("/uploads", "POST", { contentBase64, isPrivate })).url;
 }
 
 /** Télécharge un document protégé : un simple lien n'enverrait pas le jeton. */

@@ -8,6 +8,17 @@ import { NotificationService } from "./notification.service";
 
 const NOT_FOUND = "Demande d'événement non trouvée.";
 
+/** Who may read a request, and who may read its messages. Same rule for their attachments. */
+export const REQUEST_ROLES = ["ORG_ADMIN", "ORG_REQUESTER", "ORG_LOGISTICS", "ORG_FINANCE", "ORG_APPROVER", "HOTEL_ADMIN", "HOTEL_COMMERCIAL", "HOTEL_RESERVATION"];
+export const MESSAGE_ROLES = ["ORG_ADMIN", "ORG_REQUESTER", "ORG_LOGISTICS", "HOTEL_ADMIN", "HOTEL_COMMERCIAL"];
+const hasRole = (user: TokenPayload, roles: string[]) => [user.orgRole, user.hotelRole].some((r) => !!r && roles.includes(r));
+
+/** A private document can only be attached by the organization or hotel that sent it. */
+function assertOwnDocument(url: string | undefined, user: TokenPayload) {
+  const owner = url?.match(/^\/uploads\/documents\/([^/]+)\//)?.[1];
+  if (owner && owner !== user.orgId && owner !== user.hotelId) throw badRequest("Cette pièce jointe ne vous appartient pas.");
+}
+
 export class EventRequestService {
   /**
    * Tenant isolation: only the requesting organization and the targeted hotels can reach a request.
@@ -18,6 +29,19 @@ export class EventRequestService {
     const asHotel = !!rfq && rfq.status !== "DRAFT" && !!user.hotelId && rfq.targets.some((t) => t.establishmentId === user.hotelId);
     if (!rfq || (!asOrg && !asHotel)) throw notFound(NOT_FOUND);
     return { rfq, asOrg };
+  }
+
+  /** Refuses the document unless it is attached to a request or a message this person can read. */
+  static async assertAttachmentReadable(attachmentUrl: string, user: TokenPayload) {
+    const hotel = { targets: { some: { establishmentId: user.hotelId } }, status: { not: "DRAFT" as const } };
+    const mine = [...(user.orgId ? [{ organizationId: user.orgId }] : []), ...(user.hotelId ? [hotel] : [])];
+    const ownThread = user.hotelId ? [{ eventRequest: hotel, OR: [{ establishmentId: null }, { establishmentId: user.hotelId }] }] : [];
+    const thread = [...(user.orgId ? [{ eventRequest: { organizationId: user.orgId } }] : []), ...ownThread];
+    // Without organization nor hotel both lists are empty, and an empty OR matches nothing
+    const found =
+      (hasRole(user, REQUEST_ROLES) && (await prisma.eventRequest.findFirst({ where: { attachmentUrl, OR: mine }, select: { id: true } }))) ||
+      (hasRole(user, MESSAGE_ROLES) && (await prisma.message.findFirst({ where: { attachmentUrl, OR: thread }, select: { id: true } })));
+    if (!found) throw notFound("Document non trouvé.");
   }
 
   private static async findOwn(id: string, user: TokenPayload) {
@@ -38,6 +62,7 @@ export class EventRequestService {
    */
   static async save(input: CreateEventRequestInput, user: TokenPayload, draftId?: string) {
     const organizationId = requireOrg(user);
+    assertOwnDocument(input.attachmentUrl, user);
     const targetIds = [...new Set(input.targetEstablishmentIds)];
     const published = await prisma.establishment.count({ where: { id: { in: targetIds }, status: "ACTIVE" } });
     if (published !== targetIds.length) {
@@ -196,6 +221,10 @@ export class EventRequestService {
    */
   static async sendReminder(id: string, user: TokenPayload) {
     const rfq = await this.findOwn(id, user);
+    if (rfq.status === "DRAFT") throw conflict("Ce brouillon n'a pas encore été envoyé aux établissements.");
+    if (!["SENT", "IN_PROGRESS"].includes(rfq.status) || rfq.quotes.some((q) => q.status === "ACCEPTED")) {
+      throw conflict("Cette demande n'attend plus de réponse.");
+    }
     const respondedHotelIds = rfq.quotes.map((q) => q.establishmentId);
     const pendingHotelIds = rfq.targets.filter((t) => !t.declinedAt).map((t) => t.establishmentId).filter((hotelId) => !respondedHotelIds.includes(hotelId));
 
@@ -241,6 +270,7 @@ export class EventRequestService {
 
   static async sendMessage(eventRequestId: string, user: TokenPayload, input: SendMessageInput) {
     const { rfq, asOrg } = await this.findAllowed(eventRequestId, user);
+    assertOwnDocument(input.attachmentUrl, user);
     const targetIds = rfq.targets.map((t) => t.establishmentId);
     const establishmentId = asOrg ? input.establishmentId : user.hotelId;
     if (establishmentId && !targetIds.includes(establishmentId)) {
