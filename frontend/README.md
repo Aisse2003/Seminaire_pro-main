@@ -25,7 +25,7 @@ npx prisma migrate resolve --applied 20261230100000_init
 npx prisma migrate deploy
 ```
 
-**Si vous aviez déjà un fichier `.env`**, ajoutez-y les nouvelles variables de `.env.example`, surtout `WAVE_WEBHOOK_SECRET`.
+**Si vous aviez déjà un fichier `.env`**, ajoutez-y les nouvelles variables de `.env.example`, surtout `PAYMENT_SIMULATION_SECRET`. Lancez aussi `npx prisma migrate deploy`.
 
 **2. Le frontend**, dans un second terminal, depuis ce dossier :
 
@@ -54,7 +54,13 @@ Mot de passe : `Demo2026`
 
 L'API ne permet pas de créer un administrateur. Depuis le dossier parent, lancez `npx prisma studio`, ouvrez la table `User`, passez le `globalRole` de `admin@demo.sn` à `SUPER_ADMIN` et enregistrez. Connectez-vous ensuite avec ce compte et validez les établissements : ils apparaissent alors dans la recherche.
 
-## Simuler un paiement
+## Paiement en ligne
+
+Le paiement passe par DEXPAY (Wave, Orange Money, Free Money, carte). Avec des clés de test dans `.env` (`DEXPAY_...`), « Lancer le paiement » ouvre la page de test de DEXPAY : validez ou refusez, rien n'est débité. DEXPAY refuse les adresses locales. Sur votre ordinateur, mettez `https://example.com` dans `DEXPAY_RETURN_URL` et `DEXPAY_WEBHOOK_URL`, puis revenez vous-même sur la réservation et cliquez sur « Vérifier les paiements ».
+
+## Simuler un paiement sans DEXPAY
+
+Sans clés dans `.env`, aucun opérateur n'est contacté.
 
 Lancez un paiement dans l'interface, copiez sa référence `PAY-...`, puis depuis le dossier parent :
 

@@ -182,7 +182,8 @@ export class ReservationService {
           },
         },
         invoices: true,
-        payments: true,
+        // The operator's raw answers stay on the server
+        payments: { select: { id: true, transactionRef: true, amountCfa: true, method: true, status: true, paymentUrl: true, paidAt: true, createdAt: true } },
         refunds: { orderBy: { createdAt: "asc" } },
         review: true,
       },

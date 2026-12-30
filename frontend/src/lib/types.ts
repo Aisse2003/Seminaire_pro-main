@@ -159,6 +159,7 @@ export interface Payment {
   amountCfa: Money;
   method: string;
   status: string;
+  paymentUrl?: string | null;
   createdAt: string;
   paidAt?: string | null;
 }

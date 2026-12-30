@@ -1,7 +1,7 @@
 import { createHmac } from "crypto";
 
-process.env.WAVE_WEBHOOK_SECRET = "secret-de-test";
-process.env.ORANGE_WEBHOOK_SECRET = "";
+process.env.PAYMENT_SIMULATION_SECRET = "secret-de-test";
+for (const name of ["DEXPAY_PUBLIC_KEY", "DEXPAY_API_SECRET"]) process.env[name] = "";
 
 import type { Express } from "express";
 import request from "supertest";
@@ -38,7 +38,7 @@ describe("SÉCURITÉ", () => {
   });
 
   const body = JSON.stringify({ transactionRef: "PAY-1", status: "SUCCESS" });
-  const webhook = () => request(app).post("/api/v1/payments/webhook/wave").set("Content-Type", "application/json");
+  const webhook = () => request(app).post("/api/v1/payments/webhook/simulation").set("Content-Type", "application/json");
 
   it("refuse une notification de paiement sans signature (401)", async () => {
     expect((await webhook().send(body)).status).toBe(401);
@@ -56,7 +56,7 @@ describe("SÉCURITÉ", () => {
   });
 
   it("refuse les notifications d'un opérateur non configuré (503)", async () => {
-    expect((await request(app).post("/api/v1/payments/webhook/orange").send({})).status).toBe(503);
+    expect((await request(app).post("/api/v1/payments/webhook/dexpay").send({})).status).toBe(503);
   });
 
   it("ignore les champs qu'un hôtel n'a pas le droit de modifier", async () => {

@@ -161,8 +161,7 @@ Après revue complète des 28 chapitres du cahier des charges, 6 endpoints et fo
 | :--- | :--- | :--- | :--- |
 | `GET` | `/invoices/:reservationId` | Téléchargement PDF Facture Pro Forma ou Définitive. | `ORG_FINANCE`, `HOTEL_FINANCE` |
 | `POST` | `/payments/initiate` | Initialisation d'un paiement (Wave, Orange Money, Carte, Virement). | `ORG_FINANCE` |
-| `POST` | `/payments/webhook/wave` | Webhook de validation automatique Gateway Wave. | System Callback |
-| `POST` | `/payments/webhook/orange` | Webhook de validation automatique Gateway Orange Money. | System Callback |
+| `POST` | `/payments/webhook/dexpay` | Notification signée de DEXPAY (Wave, Orange Money, Free Money, carte). Le statut est ensuite relu chez DEXPAY. | System Callback |
 | `GET` | `/payments/status/:transactionRef` | Vérification du statut de la transaction en temps réel. | `ORG_FINANCE`, `HOTEL_FINANCE` |
 
 ---

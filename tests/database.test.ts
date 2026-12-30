@@ -9,7 +9,8 @@ import type { PrismaClient } from "@prisma/client";
 /** Real PostgreSQL, dedicated to tests: mocks cannot show double bookings or concurrent payments. */
 const url = process.env.TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
-process.env.WAVE_WEBHOOK_SECRET = "secret-de-test";
+process.env.PAYMENT_SIMULATION_SECRET = "secret-de-test";
+for (const name of ["DEXPAY_PUBLIC_KEY", "DEXPAY_API_SECRET"]) process.env[name] = "";
 process.env.UPLOAD_DIR = mkdtempSync(path.join(tmpdir(), "photos-"));
 process.env.DOCUMENT_DIR = mkdtempSync(path.join(tmpdir(), "documents-"));
 
@@ -49,7 +50,7 @@ const at = (days: number, hour: number) => new Date((Math.floor(Date.now() / DAY
   const pay = (reservationId: string, amountCfa: number) => call("post", "/payments/initiate", org, { reservationId, amountCfa, method: "MOBILE_MONEY_WAVE" });
   const notify = (transactionRef: string, status: string) => {
     const body = JSON.stringify({ transactionRef, status });
-    return request(app).post("/api/v1/payments/webhook/wave").set("Content-Type", "application/json")
+    return request(app).post("/api/v1/payments/webhook/simulation").set("Content-Type", "application/json")
       .set("X-Webhook-Signature", createHmac("sha256", "secret-de-test").update(body).digest("hex")).send(body);
   };
 

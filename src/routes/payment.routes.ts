@@ -10,8 +10,9 @@ import { InitiatePaymentSchema, PaymentWebhookSchema, RecordRefundSchema } from 
 const router = Router();
 
 // Webhook System Callbacks: no user token, but a mandatory signature
-router.post("/webhook/wave", verifyWebhookSignature(env.WAVE_WEBHOOK_SECRET), validate(PaymentWebhookSchema), PaymentController.webhook);
-router.post("/webhook/orange", verifyWebhookSignature(env.ORANGE_WEBHOOK_SECRET), validate(PaymentWebhookSchema), PaymentController.webhook);
+router.post("/webhook/dexpay", verifyWebhookSignature(env.DEXPAY.secretKey), PaymentController.dexpayWebhook);
+// Development only: replaces the operator (npm run payer)
+router.post("/webhook/simulation", verifyWebhookSignature(env.PAYMENT_SIMULATION_SECRET), validate(PaymentWebhookSchema), PaymentController.simulate);
 
 // Protected Payment Endpoints
 router.use(authenticate);

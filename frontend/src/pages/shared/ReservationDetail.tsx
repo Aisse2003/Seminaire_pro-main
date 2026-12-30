@@ -1,6 +1,6 @@
 import type React from "react";
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Facts, Field, Form, Load, Modal, PageHead, text, useToast } from "../../components/ui";
 import { DownloadSimple } from "@phosphor-icons/react";
 import { api, downloadFile, useApi, useRefresh } from "../../lib/api";
@@ -10,6 +10,8 @@ import type { Permission } from "../../lib/permissions";
 import { useSession } from "../../lib/session";
 import type { Payment, Reservation } from "../../lib/types";
 
+/** Durée de vie d'une page de paiement, la même que dans l'API. */
+const PAGE_MINUTES = 30;
 const LEVELS = ["Logistique", "Finances", "Direction"];
 const STEPS = ["Option posée", "Réservation confirmée", "Acompte payé", "Paiement complet"];
 const RATINGS: [string, string][] = [
@@ -28,6 +30,14 @@ export default function ReservationDetail() {
   const [modal, setModal] = useState<"" | "APPROVED" | "REJECTED" | "pay" | "cancel" | "review" | "change" | "refund">("");
   const q = useApi<Reservation>(`/reservations/${id}`);
   const close = () => setModal("");
+  // Retour de la page de paiement : l'API relit le statut chez l'opérateur
+  const [search, setSearch] = useSearchParams();
+  const back = search.get("paiement");
+  const checkPayments = async (refs: string[]) => {
+    const all = await Promise.all(refs.map((x) => api<Payment>(`/payments/status/${encodeURIComponent(x)}`)));
+    await refresh("/reservations", "/organizations/dashboard");
+    return all;
+  };
   const done = async (m: string) => { await refresh("/reservations", "/organizations/dashboard", "/establishments/dashboard"); close(); toast(m); };
 
   return (
@@ -53,6 +63,8 @@ export default function ReservationDetail() {
         const step = r.status === "CANCELLED" ? -1 : settled ? 3 : r.status === "DEPOSIT_PAID" ? 2 : r.status === "CONFIRMED" ? 1 : 0;
         const canPay = orgSide && !settled && ["CONFIRMED", "DEPOSIT_PAID"].includes(r.status) && can(session, "pay");
         const over = new Date(r.endDate) < new Date();
+        const pending = (r.payments ?? []).filter((p) => p.status === "PENDING");
+        const resumable = pending.find((p) => p.paymentUrl && Date.now() - new Date(p.createdAt).getTime() < PAGE_MINUTES * 60_000);
         const invoice = `/${space}/reservations/${r.id}/facture`;
         return (
           <>
@@ -63,6 +75,7 @@ export default function ReservationDetail() {
               {["OPTION_HELD", "PENDING_INTERNAL_APPROVAL", "CONFIRMED", "DEPOSIT_PAID", "FULLY_PAID"].includes(r.status) && !over && can(session, "reservationCancel") && <button className="btn danger" onClick={() => setModal("cancel")}>Annuler la réservation</button>}
             </PageHead>
 
+            {back && orgSide && <PaymentReturn key={back} reference={back} check={checkPayments} onClose={() => setSearch({}, { replace: true })} />}
             {step >= 0 && <ol className="progress">{STEPS.map((s, i) => <li key={s} className={i <= step ? "done" : ""} aria-current={i === step ? "step" : undefined}>{s}</li>)}</ol>}
             {r.status === "CANCELLED" && <p className="notice bad">{r.cancelledReason ?? "Réservation annulée."}</p>}
             {waiting && r.optionExpiresAt && <p className="notice">{expired ? `Le délai de l'option est dépassé depuis le ${dateTime(r.optionExpiresAt)}. Posez une nouvelle option depuis la demande de devis.` : `La salle est bloquée jusqu'au ${dateTime(r.optionExpiresAt)}.`}</p>}
@@ -112,7 +125,8 @@ export default function ReservationDetail() {
                   )}
                   <div className="actions" style={{ marginTop: "1rem" }}>
                     {refundDue > 0 && !orgSide && can(session, "refund") && <button className="btn primary" onClick={() => setModal("refund")}>Enregistrer le remboursement</button>}
-                    {r.payments?.some((p) => p.status === "PENDING") && <button className="btn quiet" disabled={q.isFetching} onClick={() => refresh(`/reservations/${id}`, "/reservations")}>{q.isFetching ? "Vérification…" : "Vérifier les paiements"}</button>}
+                    {canPay && resumable && <a className="btn quiet" href={resumable.paymentUrl!}>Reprendre le paiement</a>}
+                    {pending.length > 0 && <button className="btn quiet" disabled={q.isFetching} onClick={() => (can(session, "pay") ? checkPayments(pending.map((p) => p.transactionRef)) : refresh("/reservations")).catch((e) => toast(e.message))}>{q.isFetching ? "Vérification…" : "Vérifier les paiements"}</button>}
                   </div>
                 </section>
 
@@ -215,27 +229,52 @@ function DocumentButton({ id, type, label }: { id: string; type: string; label: 
   return <button className="btn quiet" onClick={() => downloadFile(`/invoices/${id}/pdf?type=${type}`, `${label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-")}.pdf`).catch((e) => toast(e.message))}><DownloadSimple size={18} aria-hidden /> {label}</button>;
 }
 
+/** Bandeau affiché au retour de la page de paiement, jusqu'à la réponse de l'opérateur. */
+function PaymentReturn({ reference, check, onClose }: { reference: string; check: (refs: string[]) => Promise<Payment[]>; onClose: () => void }) {
+  const [status, setStatus] = useState("PENDING");
+  const [tries, setTries] = useState(0);
+  const waiting = status === "PENDING" && tries < 20;
+  useEffect(() => {
+    if (!waiting) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      const [p] = await check([reference]).catch(() => []);
+      if (!active) return;
+      if (p) setStatus(p.status);
+      setTries((n) => n + 1);
+    }, tries ? 3000 : 0);
+    return () => { active = false; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tries, waiting, reference]);
+  const message = status === "SUCCESS" ? "Paiement reçu. Merci."
+    : status === "FAILED" ? "Le paiement n'a pas abouti. Rien n'a été enregistré : vous pouvez réessayer."
+    : waiting ? "Vérification de votre paiement…"
+    : "Votre paiement n'est pas encore confirmé. Si vous l'avez validé, il apparaîtra ici dans quelques minutes.";
+  return <div className={`notice ${status === "FAILED" ? "bad" : status === "SUCCESS" ? "ok" : ""}`} role="status">{message} {!waiting && <button className="btn quiet" onClick={onClose}>Fermer</button>}</div>;
+}
+
 function PayModal({ reservation: r, paid, left, onClose }: { reservation: Reservation; paid: number; left: number; onClose: () => void }) {
   const refresh = useRefresh();
   const [method, setMethod] = useState("MOBILE_MONEY_WAVE");
   const [payment, setPayment] = useState<Payment | null>(null);
-  const mobile = method.startsWith("MOBILE_MONEY");
+  const online = method.startsWith("MOBILE_MONEY") || method === "CREDIT_CARD";
   const deposit = num(r.depositPriceCfa);
 
   if (payment)
     return (
       <Modal title="Paiement en attente" onClose={onClose}>
         <Facts items={[["Référence", payment.transactionRef], ["Montant", fcfa(payment.amountCfa)], ["Moyen", PAYMENT_METHODS[payment.method]]]} />
-        <p style={{ margin: "1rem 0" }}>{mobile ? "Validez la demande sur votre téléphone. " : "Indiquez cette référence lors de votre règlement. "}Le statut passera à « Reçu » dès la confirmation du paiement.</p>
+        <p style={{ margin: "1rem 0" }}>{online ? "Paiement simulé, sans opérateur : rien n'est débité. " : "Indiquez cette référence lors de votre règlement. "}Le statut passera à « Reçu » dès la confirmation du paiement.</p>
         <button className="btn primary" onClick={onClose}>Fermer</button>
       </Modal>
     );
   return (
     <Modal title="Payer" onClose={onClose}>
       <Form submit="Lancer le paiement" onSend={async (d) => {
-        const res = await api<{ payment: Payment }>("/payments/initiate", "POST", {
-          reservationId: r.id, amountCfa: Number(d.get("amount")), method, customerPhone: text(d, "customerPhone"),
+        const res = await api<{ payment: Payment; paymentUrl: string | null }>("/payments/initiate", "POST", {
+          reservationId: r.id, amountCfa: Number(d.get("amount")), method,
         });
+        if (res.paymentUrl) return window.location.assign(res.paymentUrl);
         setPayment(res.payment);
         refresh("/reservations");
       }}>
@@ -246,7 +285,7 @@ function PayModal({ reservation: r, paid, left, onClose }: { reservation: Reserv
           <label htmlFor="method">Moyen de paiement</label>
           <select id="method" value={method} onChange={(e) => setMethod(e.target.value)}>{Object.entries(PAYMENT_METHODS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
-        {mobile && <Field name="customerPhone" label={`Numéro ${PAYMENT_METHODS[method]}`} type="tel" minLength={9} placeholder="77 000 00 00" wide required />}
+        {online && <p className="muted wide">Vous réglez sur la page sécurisée de DEXPAY, notre prestataire de paiement, puis vous revenez ici.</p>}
       </Form>
     </Modal>
   );

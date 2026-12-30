@@ -305,7 +305,6 @@ export const InitiatePaymentSchema = z.object({
     "CHECK",
     "BILL_ON_ACCOUNT"
   ]),
-  customerPhone: z.string().optional(),
 });
 
 export const RecordRefundSchema = z.object({

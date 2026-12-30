@@ -68,11 +68,11 @@ La seconde migration ajoute `messages.establishmentId` et `reviews.rejectedAt`, 
 
 ## Ce qui reste à faire
 
-1. **Paiement réel.** `initiatePayment` ne contacte aucun opérateur. La signature des webhooks suit un format générique : il faudra l'adapter au format exact de Wave et d'Orange Money, avec leurs comptes marchands.
+1. **Argent encaissé.** `dexpay.service.ts` encaisse sur un seul compte DEXPAY, celui des clés. Si c'est celui de la plateforme, elle doit reverser leur part aux établissements : rien ne le suit encore, et la commission reste notée comme due par l'établissement. Virement, chèque et paiement sur facture restent en attente : aucun écran ne permet de les confirmer.
 2. **SMTP.** À configurer pour que les e-mails partent. L'envoi réel n'a pas été testé.
 3. **Session d'un collaborateur retiré.** Son jeton reste valable jusqu'à son expiration, un jour au maximum.
 4. **Anciennes pièces jointes.** Les nouvelles sont protégées, dans `DOCUMENT_DIR`. Celles envoyées avant restent ouvertes à toute personne qui connaît leur adresse. Les dossiers `uploads/` et `documents-prives/` sont à sauvegarder.
-5. **Remboursements.** L'hôtel les enregistre et la commission suit, mais le virement reste à faire à la main : aucun opérateur n'est branché.
+5. **Remboursements.** L'hôtel les enregistre et la commission suit, mais le virement reste à faire à la main : la documentation de DEXPAY ne décrit pas d'appel de remboursement.
 6. **Double authentification et SMS.** Prévus au cahier des charges, non réalisés.
 7. **Stock de chambres.** Il est décompté par nuit, tous types confondus : la demande ne précise pas le type voulu.
 

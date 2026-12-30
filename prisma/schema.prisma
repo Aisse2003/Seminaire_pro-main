@@ -518,6 +518,9 @@ model Payment {
   method        PaymentMethod
   status        PaymentStatus @default(PENDING)
   providerRaw   String?       @db.Text
+  /// DEXPAY for an online payment. Empty for a transfer, a cheque or a simulated payment
+  provider      String?
+  paymentUrl    String?
   paidAt        DateTime?
   createdAt     DateTime      @default(now())
 
