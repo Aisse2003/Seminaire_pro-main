@@ -76,8 +76,8 @@ function HoldModal({ quote, request, onClose }: { quote: QuoteRef; request: Even
             <Field name="meetingRoomId" label="Salle" wide required={h.meetingRooms.length > 0} options={h.meetingRooms.length
               ? [["", "Choisir une salle"], ...h.meetingRooms.map((r): [string, string] => [r.id, `${r.name}, jusqu'à ${plural(Math.max(...r.layouts.map((l) => l.maxCapacity)), "place")}`])]
               : [["", "Sans salle"]]} />
-            <Field name="startDate" label="Début" type="datetime-local" defaultValue={toLocalInput(request.startDate)} required />
-            <Field name="endDate" label="Fin" type="datetime-local" defaultValue={toLocalInput(request.endDate)} required />
+            <Field name="startDate" label="Début" type="datetime-local" min={toLocalInput(request.startDate)} max={toLocalInput(request.endDate)} defaultValue={toLocalInput(request.startDate)} required />
+            <Field name="endDate" label="Fin" type="datetime-local" min={toLocalInput(request.startDate)} max={toLocalInput(request.endDate)} defaultValue={toLocalInput(request.endDate)} hint="Le devis ne couvre que les dates de votre demande" required />
             <Field name="hours" label="Durée de l'option" options={[["24", "24 heures"], ["48", "48 heures"], ["72", "72 heures"]]} defaultValue="48" />
           </Form>
         </>

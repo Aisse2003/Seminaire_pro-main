@@ -2,6 +2,17 @@ import request from "supertest";
 import app from "../src/index";
 import { generateToken } from "../src/utils/auth";
 
+jest.mock("../src/config/db", () => ({
+  prisma: {
+    user: {
+      findUnique: async ({ where }: any) => ({
+        id: where.id, email: "test@senelec.sn", status: "ACTIVE", globalRole: "USER", establishmentUsers: [],
+        organizationUsers: [{ organizationId: "org-uuid-senelec", role: where.id === "user-uuid-viewer" ? "ORG_VIEWER" : "ORG_LOGISTICS", organization: { status: "ACTIVE" } }],
+      }),
+    },
+  },
+}));
+
 describe("MODULE 6: Tests Unitaires & Intégration - Réservations & Anti-Double Réservation", () => {
   let validOrgToken: string;
   let unauthorizedToken: string;

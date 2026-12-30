@@ -72,12 +72,13 @@ La seconde migration ajoute `messages.establishmentId` et `reviews.rejectedAt`, 
 4. **Fichiers envoyés.** Ils sont accessibles à toute personne qui connaît leur adresse, impossible à deviner. À déplacer derrière une autorisation si les documents sont sensibles. Le dossier `uploads/` est à sauvegarder.
 5. **Remboursements.** Un paiement reçu après une annulation est enregistré, mais son remboursement reste manuel.
 6. **Double authentification et SMS.** Prévus au cahier des charges, non réalisés.
-7. **Stock de chambres.** Il n'est pas décompté selon les dates.
+7. **Stock de chambres.** Il est décompté par nuit, tous types confondus : la demande ne précise pas le type voulu.
 
 Le détail par section est dans `CONFORMITE_CAHIER_DES_CHARGES.md`.
 
 ## Vérifications faites
 
 - `npm test` : 28 tests, dont 7 nouveaux dans `tests/security.test.ts`.
+- `tests/database.test.ts` : règles de réservation, de paiement et d'accès sur une vraie base. Ignoré sans `TEST_DATABASE_URL` (une base vide, réservée aux tests, déjà migrée).
 - 96 contrôles par appels réels à l'API sur PostgreSQL 16, dont 10 options simultanées sur la même salle : une seule acceptée.
 - Ces essais ont tourné avec Prisma 6.19 et son adaptateur `pg`. Le code compile avec la version 5.22 du projet, mais n'a pas été exécuté avec elle. Les migrations, générées par Prisma, ont été appliquées avec `psql`.
