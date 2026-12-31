@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Field, Form, number, PageHead, text } from "../../components/ui";
 import { api } from "../../lib/api";
-import { CITIES, HOTEL_TYPES } from "../../lib/format";
+import { PlaceFields } from "../../components/PlaceFields";
+import { HOTEL_TYPES } from "../../lib/format";
 import { homeOf } from "../../lib/permissions";
 import { clearSession, openSession, sessionExpired, useSession } from "../../lib/session";
 
@@ -156,9 +157,7 @@ export function RegisterHotel() {
         <Field name="name" label="Nom commercial" minLength={2} required />
         <Field name="type" label="Type" options={Object.entries(HOTEL_TYPES)} />
         <Field name="standingStars" label="Standing" options={[1, 2, 3, 4, 5].map((n) => [String(n), n > 1 ? `${n} étoiles` : "1 étoile"])} defaultValue="3" />
-        <Field name="city" label="Ville" list="villes-hotel" minLength={2} required />
-        <datalist id="villes-hotel">{Object.keys(CITIES).map((c) => <option key={c} value={c} />)}</datalist>
-        <Field name="region" label="Région" minLength={2} required />
+        <PlaceFields />
         <Field name="address" label="Adresse" minLength={3} required />
         <Field name="ninea" label="NINEA" />
         <Field name="rccm" label="Registre de commerce" />

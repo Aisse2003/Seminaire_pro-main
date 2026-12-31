@@ -1,5 +1,6 @@
 import { Badge, Field, Form, Load, number, PageHead, text, useToast } from "../../components/ui";
 import { useState } from "react";
+import { PlaceFields } from "../../components/PlaceFields";
 import { PhotoPicker } from "../../components/PhotoPicker";
 import { api, uploadFile, useApi, useRefresh } from "../../lib/api";
 import { useSession } from "../../lib/session";
@@ -22,8 +23,7 @@ function HotelForm({ h }: { h: Hotel }) {
           <Field name="standingStars" label="Standing" defaultValue={h.standingStars} options={[1, 2, 3, 4, 5].map((n) => [String(n), n > 1 ? `${n} étoiles` : "1 étoile"])} />
           <Field name="description" label="Présentation" area defaultValue={h.description} minLength={10} required />
           <Field name="address" label="Adresse" defaultValue={h.address} required />
-          <Field name="city" label="Ville" defaultValue={h.city} required />
-          <Field name="region" label="Région" defaultValue={h.region} required />
+          <PlaceFields region={h.region} city={h.city} />
           <Field name="phone" label="Téléphone" type="tel" defaultValue={h.phone} required />
           <Field name="email" label="E-mail de contact" type="email" defaultValue={h.email} required />
           <Field name="photo" label={h.coverImageUrl ? "Remplacer la photo principale" : "Photo principale"} type="file" accept="image/jpeg,image/png,image/webp" hint="JPG, PNG ou WebP, 5 Mo maximum. Sans photo, le plan de votre plus grande salle est affiché" />

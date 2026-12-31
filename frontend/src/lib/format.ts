@@ -110,18 +110,3 @@ export const STATUS: Record<string, [string, Tone]> = {
   "account.SUSPENDED": ["Suspendu", "bad"],
   "account.DEACTIVATED": ["Désactivé", "off"],
 };
-
-/** Centres des villes, pour la recherche sur la carte. */
-export const CITIES: Record<string, [number, number]> = {
-  Dakar: [14.6937, -17.4441],
-  Diamniadio: [14.7206, -17.1847],
-  Saly: [14.4437, -17.0069],
-  Mbour: [14.4167, -16.9667],
-  Somone: [14.4833, -17.0833],
-  Thiès: [14.7910, -16.9359],
-  "Saint-Louis": [16.0326, -16.4818],
-  Kaolack: [14.1652, -16.0758],
-  Tambacounda: [13.7707, -13.6673],
-  Ziguinchor: [12.5833, -16.2719],
-  "Cap Skirring": [12.3933, -16.7458],
-};

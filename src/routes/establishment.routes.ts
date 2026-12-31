@@ -2,6 +2,7 @@ import { Router } from "express";
 import { EstablishmentController } from "../controllers/establishment.controller";
 import { authenticate, optionalAuth } from "../middlewares/auth.middleware";
 import { authorizeRoles } from "../middlewares/rbac.middleware";
+import { CENTERS, CITY_PARTS, REGIONS, SITES } from "../data/places";
 import { validate } from "../middlewares/validate.middleware";
 import {
   UpdateHotelProfileSchema,
@@ -19,6 +20,9 @@ const router = Router();
 // Public Search Endpoints
 router.get("/search", EstablishmentController.search);
 router.get("/map", EstablishmentController.mapSearch);
+router.get("/places", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=3600").json({ success: true, data: { regions: REGIONS, cityParts: CITY_PARTS, sites: SITES, centers: CENTERS } });
+});
 
 // These named routes must stay above "/:id", otherwise their name is read as an establishment id
 router.get(

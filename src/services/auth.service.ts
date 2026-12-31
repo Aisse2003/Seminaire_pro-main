@@ -1,3 +1,4 @@
+import { regionOf } from "../utils/places";
 import { prisma } from "../config/db";
 import {
   hashPassword,
@@ -158,7 +159,7 @@ export class AuthService {
           description: input.description,
           address: input.address,
           city: input.city,
-          region: input.region,
+          region: regionOf(input.city) ?? input.region,
           phone: input.phone,
           email: input.email,
           latitude: input.latitude,

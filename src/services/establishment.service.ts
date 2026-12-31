@@ -16,6 +16,7 @@ import { badRequest, conflict, notFound } from "../utils/errors";
 import { inviteMember, memberUser } from "./invitation.service";
 import { lockEstablishment, occupying, overlapping } from "./availability.service";
 import { HELD_BY_PLATFORM } from "./payment.service";
+import { placeWhere, regionOf } from "../utils/places";
 
 export class EstablishmentService {
   /**
@@ -31,6 +32,7 @@ export class EstablishmentService {
     startDate?: Date;
     endDate?: Date;
     region?: string;
+    department?: string;
     bedroomCount?: number;
     equipment?: string;
     minRating?: number;
@@ -51,10 +53,9 @@ export class EstablishmentService {
     };
     const whereClause: Prisma.EstablishmentWhereInput = {
       status: "ACTIVE", // Only show validated establishments publicly
-      ...(filters.city && { city: { contains: filters.city, mode: "insensitive" } }),
+      AND: placeWhere(filters),
       ...(filters.standingStars && { standingStars: filters.standingStars }),
       ...(filters.type && { type: filters.type }),
-      ...(filters.region && { region: { contains: filters.region, mode: "insensitive" } }),
       ...(filters.bedroomCount && { bedrooms: { some: { stockQuantity: { gte: filters.bedroomCount } } } }),
       ...(filters.equipment && { equipments: { some: { name: { contains: filters.equipment, mode: "insensitive" } } } }),
     };
@@ -64,7 +65,7 @@ export class EstablishmentService {
         where: { isModerated: true },
         having: { ratingGlobal: { _avg: { gte: filters.minRating } } },
       });
-      whereClause.AND = [{ id: { in: rated.map((r) => r.establishmentId) } }];
+      whereClause.AND = [...placeWhere(filters), { id: { in: rated.map((r) => r.establishmentId) } }];
     }
 
     if (startDate && endDate) {
@@ -195,7 +196,7 @@ export class EstablishmentService {
   static async updateProfile(establishmentId: string, input: UpdateHotelProfileInput) {
     return await prisma.establishment.update({
       where: { id: establishmentId },
-      data: input,
+      data: { ...input, region: (input.city && regionOf(input.city)) || input.region },
     });
   }
 

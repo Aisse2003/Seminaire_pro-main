@@ -1,10 +1,11 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Check, Plus } from "@phosphor-icons/react";
+import { centerOf, PlaceSearch, usePlaces } from "../../components/PlaceFields";
 import { biggest, SeatPlan } from "../../components/SeatPlan";
 import { Empty, Load, Stars } from "../../components/ui";
 import { useApi } from "../../lib/api";
-import { CITIES, fcfa, HOTEL_TYPES, layoutInText, LAYOUTS, num, plural } from "../../lib/format";
+import { fcfa, HOTEL_TYPES, layoutInText, LAYOUTS, num, plural } from "../../lib/format";
 import { can } from "../../lib/permissions";
 import { togglePicked, useSelection } from "../../lib/selection";
 import { useSession } from "../../lib/session";
@@ -34,6 +35,8 @@ export default function Search() {
   const mapMode = params.get("vue") === "carte";
   const get = (k: string) => params.get(k) ?? "";
 
+  const place = { region: get("region"), department: get("departement"), city: get("ville") };
+
   function setView(view: string) {
     const next = new URLSearchParams(params);
     if (view) next.set("vue", view); else next.delete("vue");
@@ -55,10 +58,7 @@ export default function Search() {
           setParams(next);
         }}
       >
-        <div className="field"><label htmlFor="ville">Ville</label>
-          <input id="ville" name="ville" list="villes" defaultValue={get("ville")} placeholder="Toutes" />
-          <datalist id="villes">{Object.keys(CITIES).map((c) => <option key={c} value={c} />)}</datalist>
-        </div>
+        <PlaceSearch initial={place} />
         {mapMode ? (
           <div className="field"><label htmlFor="rayon">Rayon</label>
             <select id="rayon" name="rayon" defaultValue={get("rayon") || "25"}>{[5, 10, 25, 50, 100].map((r) => <option key={r} value={r}>{r} km</option>)}</select>
@@ -80,10 +80,9 @@ export default function Search() {
           </>
         )}
         {!mapMode && (
-          <details className="more-filters" open={["budget", "region", "chambres", "equipement", "note"].some((k) => get(k))}>
+          <details className="more-filters" open={["budget", "chambres", "equipement", "note"].some((k) => get(k))}>
             <summary>Plus de critères</summary>
             <div>
-              <div className="field"><label htmlFor="region">Région</label><input id="region" name="region" defaultValue={get("region")} /></div>
               <div className="field"><label htmlFor="chambres">Chambres, au moins</label><input id="chambres" name="chambres" type="number" min={1} defaultValue={get("chambres")} /></div>
               <div className="field"><label htmlFor="equipement">Équipement</label><input id="equipement" name="equipement" placeholder="Visioconférence" defaultValue={get("equipement")} /></div>
               <div className="field"><label htmlFor="budget">Salle, max. par jour</label>
@@ -94,7 +93,7 @@ export default function Search() {
         )}
         <button className="btn primary">Rechercher</button>
       </form>
-      {mapMode ? <MapResults city={get("ville")} radius={Number(get("rayon")) || 25} setView={setView} /> : <ListResults get={get} setView={setView} />}
+      {mapMode ? <MapResults place={place} radius={Number(get("rayon")) || 25} setView={setView} /> : <ListResults get={get} setView={setView} />}
     </div>
     </>
   );
@@ -118,6 +117,7 @@ function ListResults({ get, setView }: { get: (k: string) => string; setView: (v
   if (get("disposition")) query.set("layoutType", get("disposition"));
   if (get("budget")) query.set("maxRoomPrice", get("budget"));
   if (get("region")) query.set("region", get("region"));
+  if (get("departement")) query.set("department", get("departement"));
   if (get("chambres")) query.set("bedroomCount", get("chambres"));
   if (get("equipement")) query.set("equipment", get("equipement"));
   if (get("note")) query.set("minRating", get("note"));
@@ -182,18 +182,18 @@ function ListResults({ get, setView }: { get: (k: string) => string; setView: (v
   );
 }
 
-function MapResults({ city, radius, setView }: { city: string; radius: number; setView: (v: string) => void }) {
+function MapResults({ place, radius, setView }: { place: { region: string; department: string; city: string }; radius: number; setView: (v: string) => void }) {
   const [here, setHere] = useState<[number, number] | null>(null);
   const [problem, setProblem] = useState("");
   const [active, setActive] = useState("");
-  const known = Object.keys(CITIES).find((c) => c.toLowerCase() === city.trim().toLowerCase());
-  const center = here ?? CITIES[known ?? "Dakar"];
+  const target = centerOf(usePlaces(), place.region, place.department, place.city);
+  const center = here ?? target.center;
   const q = useApi<MapHotel[]>(`/establishments/map?latitude=${center[0]}&longitude=${center[1]}&radiusKm=${radius}`);
 
   return (
     <>
       <div className="result-head">
-        <p role="status">{q.data ? `${plural(q.data.length, "établissement")} à moins de ${radius} km de ${here ? "votre position" : known ?? "Dakar"}` : ""}</p>
+        <p role="status">{q.data ? `${plural(q.data.length, "établissement")} à moins de ${radius} km de ${here ? "votre position" : target.name}` : ""}</p>
         <div className="actions">
           <button className="btn quiet" onClick={() => here ? setHere(null) : navigator.geolocation?.getCurrentPosition(
             (p) => { setHere([p.coords.latitude, p.coords.longitude]); setProblem(""); },
@@ -203,7 +203,7 @@ function MapResults({ city, radius, setView }: { city: string; radius: number; s
         </div>
       </div>
       {problem && <p className="notice" role="alert">{problem}</p>}
-      {city && !known && !here && <p className="notice">« {city} » n'est pas encore repérée sur la carte. La recherche est centrée sur Dakar.</p>}
+      {!target.exact && !here && <p className="notice">« {place.city} » n'est pas encore repérée sur la carte. La recherche est centrée sur {target.name}.</p>}
       <Load q={q}>
         {(hotels) => (
           <div className="map-layout">

@@ -71,6 +71,40 @@ const at = (days: number, hour: number) => new Date((Math.floor(Date.now() / DAY
   }, 30000);
   afterAll(() => prisma?.$disconnect());
 
+  describe("Recherche par lieu", () => {
+    const found = async (query: Record<string, string>) => {
+      const res = await request(app).get("/api/v1/establishments/search").query({ ...query, limit: "100" });
+      return (res.body.data as { id: string }[]).map((h) => h.id);
+    };
+    it("retrouve un hôtel par région, département, ville et site, et corrige sa région", async () => {
+      const { AuthService } = await import("../src/services/auth.service");
+      const h: any = await AuthService.registerHotel({ ...person("cap"), name: "Hôtel du Cap", type: "HOTEL", standingStars: 4, city: "Diembéring", region: "Dakar", address: "Plage", description: "Hôtel de test" } as any);
+      const id = h.establishment.id;
+      expect(h.establishment.region).toBe("Ziguinchor");
+      await call("put", `/admin/hotels/${id}/status`, admin, { status: "ACTIVE" });
+      for (const query of <Record<string, string>[]>[{ region: "Ziguinchor" }, { department: "Oussouye" }, { city: "Diembéring" }, { city: "cap skirring" }, { region: "Ziguinchor", department: "Oussouye", city: "Cap Skirring" }]) {
+        const ids = await found(query);
+        expect(ids).toContain(id);
+        expect(ids).not.toContain(hotelId);
+      }
+      expect(await found({ region: "Dakar" })).not.toContain(id);
+      expect(await found({ department: "Dakar" })).toContain(hotelId);
+      expect(await found({ department: "Inconnu" })).toEqual([]);
+    });
+    it("cherche une grande ville avec toutes ses communes", async () => {
+      await prisma.establishment.update({ where: { id: hotelId }, data: { city: "Dakar-Plateau" } });
+      expect(await found({ city: "Dakar" })).toContain(hotelId);
+      expect(await found({ city: "Ouakam" })).not.toContain(hotelId);
+      await prisma.establishment.update({ where: { id: hotelId }, data: { city: "Dakar" } });
+    });
+    it("donne la liste des lieux", async () => {
+      const { regions, sites } = (await request(app).get("/api/v1/establishments/places")).body.data;
+      const communes = Object.values(regions as Record<string, Record<string, string[]>>).flatMap((d) => Object.values(d).flat());
+      expect([Object.keys(regions).length, communes.length, new Set(communes).size]).toEqual([14, 558, 558]);
+      for (const s of sites) for (const c of s.communes) expect(communes).toContain(c);
+    });
+  });
+
   describe("Dates du devis", () => {
     it("refuse des dates hors de la demande, accepte celles de la demande", async () => {
       const q = await quote(at(20, 9), at(21, 18));

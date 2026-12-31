@@ -25,6 +25,7 @@ export class EstablishmentController {
         participantCount: positive(q.participantCount),
         maxRoomPrice: positive(q.maxRoomPrice),
         region: typeof q.region === "string" ? q.region : undefined,
+        department: typeof q.department === "string" ? q.department : undefined,
         equipment: typeof q.equipment === "string" ? q.equipment : undefined,
         bedroomCount: positive(q.bedroomCount),
         minRating: positive(q.minRating),

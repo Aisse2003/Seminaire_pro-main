@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarCheck, FileText, MagnifyingGlass, Scales } from "@phosphor-icons/react";
+import { PlaceSearch } from "../../components/PlaceFields";
 import { biggest, SeatPlan } from "../../components/SeatPlan";
 import { Stars } from "../../components/ui";
 import { useApi } from "../../lib/api";
-import { CITIES, fcfa, HOTEL_TYPES, LAYOUTS, num } from "../../lib/format";
+import { fcfa, HOTEL_TYPES, LAYOUTS, num } from "../../lib/format";
 import type { Hotel, Layout } from "../../lib/types";
 
 const VENUES = [
@@ -39,8 +40,7 @@ export default function Home() {
           new FormData(e.currentTarget).forEach((v, k) => v && params.set(k, String(v)));
           navigate(`/etablissements?${params}`);
         }}>
-          <div className="field"><label htmlFor="h-ville">Où ?</label>
-            <select id="h-ville" name="ville" defaultValue=""><option value="">Tout le Sénégal</option>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</select></div>
+          <PlaceSearch />
           <div className="field"><label htmlFor="h-debut">Du</label><input id="h-debut" name="debut" type="date" /></div>
           <div className="field"><label htmlFor="h-fin">Au</label><input id="h-fin" name="fin" type="date" /></div>
           <div className="field"><label htmlFor="h-personnes">Participants</label><input id="h-personnes" name="personnes" type="number" min={1} placeholder="40" /></div>
