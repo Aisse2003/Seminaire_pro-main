@@ -115,3 +115,13 @@ pm2 startup
 ---
 
 **La PHASE 5 et l'ensemble du projet Backend SeminairePro sont 100 % terminés, testés et prêts pour le déploiement en production !**
+
+---
+
+## Déployer avec Dokploy
+
+1. Créez un service Compose à partir du dépôt, avec le fichier `docker-compose.prod.yml` (base, API et site).
+2. Dans l'onglet Environment, renseignez `ADRESSE` (l'adresse publique, en `https`), `DB_PASSWORD`, `JWT_SECRET` (32 caractères au moins), `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD` et les trois lignes `DEXPAY_...`. Ajoutez les lignes `SMTP_...` et `MAIL_FROM` pour envoyer les e-mails.
+3. Dans l'onglet Domains, reliez l'adresse au service `seminairepro-web`, port 80. Le site et l'API partagent la même adresse.
+4. Au premier démarrage, la base est créée ainsi que l'administrateur. Changer `ADMIN_PASSWORD` ensuite ne change pas le compte.
+5. Activez les sauvegardes des volumes `base` et `fichiers`.

@@ -1,0 +1,59 @@
+# Site, API et base sur un même serveur (Dokploy). Les valeurs viennent de l'onglet Environment.
+services:
+  seminairepro-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: seminairepro
+      POSTGRES_DB: seminairepro
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD est obligatoire}
+    volumes: [base:/var/lib/postgresql/data]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seminairepro"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  seminairepro-api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      seminairepro-db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://seminairepro:${DB_PASSWORD}@seminairepro-db:5432/seminairepro?schema=public
+      FRONTEND_URL: ${ADRESSE:?ADRESSE est obligatoire, en https}
+      PUBLIC_URL: ${ADRESSE}
+      CORS_ORIGIN: ${ADRESSE}
+      TRUST_PROXY: 2 # Traefik, puis Nginx
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET est obligatoire}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PHONE: ${ADMIN_PHONE:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DEXPAY_API_URL: ${DEXPAY_API_URL:-}
+      DEXPAY_PUBLIC_KEY: ${DEXPAY_PUBLIC_KEY:-}
+      DEXPAY_API_SECRET: ${DEXPAY_API_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-SeminairePro <no-reply@localhost>}
+    volumes: [fichiers:/data]
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  seminairepro-web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on: [seminairepro-api]
+    expose: ["80"]
+    mem_limit: 128m
+
+volumes:
+  base:
+  fichiers:
