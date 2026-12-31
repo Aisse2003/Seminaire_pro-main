@@ -1,6 +1,7 @@
 import { prisma } from "../config/db";
 import { expireOptions } from "./availability.service";
 import { NotificationService } from "./notification.service";
+import { PaymentService } from "./payment.service";
 
 const HOUR = 3600 * 1000;
 
@@ -68,4 +69,5 @@ export async function runMaintenance() {
   await remindEvents(now);
   await completeEvents(now);
   await expireRequests(now);
+  await PaymentService.syncPending();
 }

@@ -159,6 +159,7 @@ export interface Payment {
   amountCfa: Money;
   method: string;
   status: string;
+  paymentUrl?: string | null;
   createdAt: string;
   paidAt?: string | null;
 }
@@ -167,7 +168,29 @@ export interface Refund {
   amountCfa: Money;
   keptCfa: Money;
   note?: string | null;
+  /** L'argent est chez SeminairePro : `sentAt` reste vide tant qu'il n'est pas rendu */
+  byPlatform?: boolean;
+  sentAt?: string | null;
+  sentNote?: string | null;
   createdAt: string;
+}
+export interface PayoutLine {
+  reservationId: string;
+  bookingNumber: string;
+  endDate: string;
+  state: "READY" | "LATER" | "WAITING";
+  receivedCfa: number;
+  refundedCfa: number;
+  commissionCfa: number;
+  paidOutCfa: number;
+  amountCfa: number;
+}
+export interface Payout {
+  id: string;
+  amountCfa: Money;
+  note: string;
+  createdAt: string;
+  lines: { amountCfa: Money; reservation: { bookingNumber: string } }[];
 }
 export interface Approval {
   id: string;
@@ -208,6 +231,7 @@ export interface Reservation {
   refunds?: Refund[];
   /** Reste à rembourser après une annulation ou un trop-perçu */
   refundDueCfa?: number;
+  refundByPlatform?: boolean;
   review?: { id: string } | null;
 }
 export interface AvailabilityBlock {

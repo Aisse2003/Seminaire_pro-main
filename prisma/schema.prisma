@@ -245,6 +245,7 @@ model Establishment {
   reservations       Reservation[]
   reviews            Review[]
   commissions        Commission[]
+  payouts            Payout[]
   messages           Message[]
 
   @@map("establishments")
@@ -469,6 +470,7 @@ model Reservation {
   payments         Payment[]
   refunds          Refund[]
   commission       Commission?
+  payoutLines      PayoutLine[]
   review           Review?
 
   @@map("reservations")
@@ -518,6 +520,9 @@ model Payment {
   method        PaymentMethod
   status        PaymentStatus @default(PENDING)
   providerRaw   String?       @db.Text
+  /// DEXPAY for an online payment. Empty for a transfer, a cheque or a simulated payment
+  provider      String?
+  paymentUrl    String?
   paidAt        DateTime?
   createdAt     DateTime      @default(now())
 
@@ -533,12 +538,47 @@ model Refund {
   amountCfa     Decimal     @db.Decimal(12, 2)
   keptCfa       Decimal     @default(0) @db.Decimal(12, 2)
   note          String?
+  /// The platform holds the money: it sends the refund, and sentAt stays empty until then
+  byPlatform    Boolean     @default(false)
+  sentAt        DateTime?
+  sentNote      String?
   createdAt     DateTime    @default(now())
 
   reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
 
   @@index([reservationId])
   @@map("refunds")
+}
+
+/// Money sent by the platform to a hotel, commission and refunds deducted
+model Payout {
+  id              String        @id @default(uuid())
+  establishmentId String
+  amountCfa       Decimal       @db.Decimal(12, 2)
+  /// Reference of the transfer
+  note            String
+  createdAt       DateTime      @default(now())
+
+  establishment   Establishment @relation(fields: [establishmentId], references: [id], onDelete: Restrict)
+  lines           PayoutLine[]
+
+  @@index([establishmentId])
+  @@map("payouts")
+}
+
+/// Share of a payout for one reservation. Negative when a refund was decided after an earlier payout
+model PayoutLine {
+  id            String      @id @default(uuid())
+  payoutId      String
+  reservationId String
+  amountCfa     Decimal     @db.Decimal(12, 2)
+
+  payout        Payout      @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@unique([payoutId, reservationId])
+  @@index([reservationId])
+  @@map("payout_lines")
 }
 
 model Commission {

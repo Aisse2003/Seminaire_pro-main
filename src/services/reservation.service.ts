@@ -7,7 +7,7 @@ import { badRequest, conflict, forbidden, notFound } from "../utils/errors";
 import { newReference } from "../utils/reference";
 import { assertBedroomsAvailable, lockEstablishment, lockReservation, occupying, overlapping } from "./availability.service";
 import { NotificationService } from "./notification.service";
-import { refundDue } from "./payment.service";
+import { heldByPlatform, refundDue } from "./payment.service";
 
 const NOT_FOUND = "Réservation non trouvée.";
 
@@ -182,14 +182,17 @@ export class ReservationService {
           },
         },
         invoices: true,
-        payments: true,
+        // The operator's raw answers stay on the server
+        payments: { select: { id: true, transactionRef: true, amountCfa: true, method: true, status: true, paymentUrl: true, paidAt: true, createdAt: true } },
         refunds: { orderBy: { createdAt: "asc" } },
         review: true,
       },
     });
     if (!reservation) throw notFound(NOT_FOUND);
     assertOwner(reservation, user, NOT_FOUND);
-    return { ...reservation, refundDueCfa: await refundDue(prisma, reservation) };
+    const refundDueCfa = await refundDue(prisma, reservation);
+    // Tells the hotel who will send the money back
+    return { ...reservation, refundDueCfa, refundByPlatform: refundDueCfa > 0 && refundDueCfa <= (await heldByPlatform(prisma, id)) };
   }
 
   /**

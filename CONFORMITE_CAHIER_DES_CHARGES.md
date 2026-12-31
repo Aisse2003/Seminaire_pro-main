@@ -34,7 +34,7 @@
 | 8. Administration | Validation, suspension et fermeture des comptes, abonnements, équipe, réservations, avis, commissions, journal, exports | Réclamations et litiges, annonces, promotions, mise en avant |
 | 9. Notifications | Relance 24 h avant l'échéance, rappel 3 jours avant l'événement, demande d'avis | SMS et WhatsApp |
 | 11. Carte | Carte, recherche par rayon, itinéraire | Points d'intérêt à proximité |
-| 12.1 Paiement | Parcours complet, simulé | Encaissement réel : contrats Wave, Orange Money et banque nécessaires |
+| 12.1 Paiement | Wave, Orange Money, Free Money et carte par DEXPAY | Remboursements et reversements aux établissements : calculés et suivis, envoyés à la main |
 | 12.2 Documents | Bon de réservation, factures, reçu, attestation de service fait, chacun avec numéro et date | Contrat, bon de commande |
 | 13. Modèle économique | Commission selon la formule d'abonnement | Paiement des abonnements, limites propres à chaque formule |
 | 14. Règles de gestion | Réservation des salles et des chambres, isolation des données, expiration des options, avis après l'événement | Règle 8 : les conditions d'annulation sont affichées, sans case d'acceptation |
@@ -44,7 +44,7 @@
 
 ## Ce qui dépend d'Ataaba Entreprise
 
-1. Les comptes marchands Wave, Orange Money et carte bancaire.
+1. Le compte marchand DEXPAY qui encaisse, et les coordonnées de paiement de chaque établissement.
 2. Un serveur d'envoi d'e-mails, et un fournisseur de SMS si besoin.
 3. L'hébergement, le nom de domaine et le certificat HTTPS.
 4. La déclaration à la CDP.

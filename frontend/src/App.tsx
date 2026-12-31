@@ -23,6 +23,7 @@ import { ReceivedDetail, ReceivedList } from "./pages/hotel/Received";
 import Inventory from "./pages/hotel/Inventory";
 import HotelProfile from "./pages/hotel/Profile";
 import Calendar from "./pages/hotel/Calendar";
+import { Payouts } from "./pages/admin/Payouts";
 import { AdminDashboard, AuditLogs, Commissions, PendingHotels, PendingReviews } from "./pages/admin/Admin";
 import { ReservationList } from "./pages/shared/ReservationList";
 import ReservationDetail from "./pages/shared/ReservationDetail";
@@ -95,6 +96,7 @@ export default function App() {
         <Route index element={guard("adminDashboard", <AdminDashboard />)} />
         <Route path="etablissements" element={guard("adminHotels", <PendingHotels />)} />
         <Route path="commissions" element={guard("adminDashboard", <Commissions />)} />
+        <Route path="reversements" element={guard("adminDashboard", <Payouts />)} />
         <Route path="comptes" element={guard("adminAccounts", <Accounts />)} />
         <Route path="reservations" element={guard("adminReservations", <AdminReservations />)} />
         <Route path="equipe" element={guard("adminAudit", <PlatformTeam />)} />

@@ -161,8 +161,7 @@ Après revue complète des 28 chapitres du cahier des charges, 6 endpoints et fo
 | :--- | :--- | :--- | :--- |
 | `GET` | `/invoices/:reservationId` | Téléchargement PDF Facture Pro Forma ou Définitive. | `ORG_FINANCE`, `HOTEL_FINANCE` |
 | `POST` | `/payments/initiate` | Initialisation d'un paiement (Wave, Orange Money, Carte, Virement). | `ORG_FINANCE` |
-| `POST` | `/payments/webhook/wave` | Webhook de validation automatique Gateway Wave. | System Callback |
-| `POST` | `/payments/webhook/orange` | Webhook de validation automatique Gateway Orange Money. | System Callback |
+| `POST` | `/payments/webhook/dexpay` | Notification signée de DEXPAY (Wave, Orange Money, Free Money, carte). Le statut est ensuite relu chez DEXPAY. | System Callback |
 | `GET` | `/payments/status/:transactionRef` | Vérification du statut de la transaction en temps réel. | `ORG_FINANCE`, `HOTEL_FINANCE` |
 
 ---
@@ -178,6 +177,9 @@ Après revue complète des 28 chapitres du cahier des charges, 6 endpoints et fo
 | `POST` | `/admin/hotels/:id/validate` | Approbation officielle ou rejet d'un hôtel. | `SUPER_ADMIN`, `PARTNER_MANAGER` |
 | `GET` | `/admin/dashboard` | Tableau de bord analytique global SeminairePro. | `SUPER_ADMIN`, `FINANCIAL_MANAGER` |
 | `GET` | `/admin/commissions` | Suivi des commissions calculées et perçues. | `SUPER_ADMIN`, `FINANCIAL_MANAGER` |
+| `GET`, `POST` | `/admin/payouts` | Sommes à reverser aux établissements, et enregistrement d'un envoi. | `SUPER_ADMIN`, `FINANCIAL_MANAGER` |
+| `POST` | `/admin/refunds/:id/sent` | Enregistre un remboursement envoyé au client. | `SUPER_ADMIN`, `FINANCIAL_MANAGER` |
+| `GET` | `/payments/payouts` | Reversements dus et reçus par l'établissement. | `HOTEL_ADMIN`, `HOTEL_FINANCE` |
 | `GET` | `/admin/audit-logs` | Consultation du journal d'audit de sécurité. | `SUPER_ADMIN` |
 
 ---

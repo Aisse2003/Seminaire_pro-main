@@ -97,6 +97,7 @@ const MENUS: Record<Space, { title: string; links: [string, string, Permission |
       ["/admin/comptes", "Comptes", "adminAccounts"],
       ["/admin/reservations", "Réservations", "adminReservations"],
       ["/admin/avis", "Avis à modérer", "adminReviews"],
+      ["/admin/reversements", "Reversements", "adminDashboard"],
       ["/admin/commissions", "Commissions", "adminDashboard"],
       ["/admin/equipe", "Équipe SeminairePro", "adminAudit"],
       ["/admin/journal", "Journal d'activité", "adminAudit"],

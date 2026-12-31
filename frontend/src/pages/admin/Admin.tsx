@@ -75,16 +75,18 @@ export function PendingHotels() {
   );
 }
 
-interface Commission { id: string; ratePercentage: number; amountCfa: string; isPaidToPlatform: boolean; createdAt: string; establishment: { name: string; city: string }; reservation: { bookingNumber: string; totalPriceCfa: string } }
+interface Commission { id: string; ratePercentage: number; amountCfa: string; isPaidToPlatform: boolean; createdAt: string; establishment: { name: string; city: string }; reservation: { bookingNumber: string; totalPriceCfa: string; _count: { payments: number } } }
+/** Payée en ligne, l'argent est déjà chez vous : la commission est gardée au moment du reversement. */
+const commissionStatus = (c: Commission) => c.isPaidToPlatform ? "Encaissée" : c.reservation._count.payments ? "Gardée au reversement" : "À encaisser";
 export function Commissions() {
   const q = useApi<Commission[]>("/admin/commissions");
   return (
     <>
-      <PageHead title="Commissions" sub="Calculées à chaque paiement reçu, selon la formule d'abonnement de l'établissement.">{!!q.data?.length && <button className="btn" onClick={() => downloadCsv("commissions.csv", [["Établissement", "Réservation", "Date", "Taux %", "Commission", "Statut"], ...q.data!.map((c) => [c.establishment.name, c.reservation.bookingNumber, date(c.createdAt), c.ratePercentage, num(c.amountCfa), c.isPaidToPlatform ? "Encaissée" : "À encaisser"])])}>Excel (CSV)</button>}</PageHead>
+      <PageHead title="Commissions" sub="Calculées à chaque paiement reçu, selon la formule d'abonnement de l'établissement.">{!!q.data?.length && <button className="btn" onClick={() => downloadCsv("commissions.csv", [["Établissement", "Réservation", "Date", "Taux %", "Commission", "Statut"], ...q.data!.map((c) => [c.establishment.name, c.reservation.bookingNumber, date(c.createdAt), c.ratePercentage, num(c.amountCfa), commissionStatus(c)])])}>Excel (CSV)</button>}</PageHead>
       <Load q={q}>{(list) => list.length === 0 ? <Empty title="Aucune commission"><p>La première apparaîtra au premier paiement reçu.</p></Empty> : (
         <table className="stack">
           <thead><tr><th>Établissement</th><th>Réservation</th><th>Date</th><th>Taux</th><th>Statut</th><th className="right">Commission</th></tr></thead>
-          <tbody>{list.map((c) => <tr key={c.id}><td><strong>{c.establishment.name}</strong><small>{c.establishment.city}</small></td><td>{c.reservation.bookingNumber}<small>{fcfa(c.reservation.totalPriceCfa)}</small></td><td>{date(c.createdAt)}</td><td data-label="Taux">{c.ratePercentage.toLocaleString("fr-FR")} %</td><td><span className={`badge ${c.isPaidToPlatform ? "ok" : "wait"}`}>{c.isPaidToPlatform ? "Encaissée" : "À encaisser"}</span></td><td className="right num">{fcfa(c.amountCfa)}</td></tr>)}</tbody>
+          <tbody>{list.map((c) => <tr key={c.id}><td><strong>{c.establishment.name}</strong><small>{c.establishment.city}</small></td><td>{c.reservation.bookingNumber}<small>{fcfa(c.reservation.totalPriceCfa)}</small></td><td>{date(c.createdAt)}</td><td data-label="Taux">{c.ratePercentage.toLocaleString("fr-FR")} %</td><td><span className={`badge ${c.isPaidToPlatform ? "ok" : "wait"}`}>{commissionStatus(c)}</span></td><td className="right num">{fcfa(c.amountCfa)}</td></tr>)}</tbody>
         </table>
       )}</Load>
     </>
@@ -94,6 +96,7 @@ export function Commissions() {
 const ACTIONS: Record<string, string> = {
   CREATE_RFQ: "Demande de devis envoyée", SEND_RFQ_REMINDER: "Relance envoyée", CREATE_QUOTE: "Devis envoyé", ACCEPT_QUOTE: "Devis accepté", REJECT_QUOTE: "Devis refusé",
   HOLD_OPTION: "Option posée", CANCEL_RESERVATION: "Réservation annulée", GENERATE_INVOICE: "Facture générée", INITIATE_PAYMENT: "Paiement lancé", SUBMIT_REVIEW: "Avis déposé", MODERATE_REVIEW: "Avis modéré", CHANGE_ACCOUNT_STATUS: "Statut de compte modifié", CHANGE_SUBSCRIPTION: "Abonnement modifié", CHANGE_PLATFORM_ROLE: "Rôle modifié", AUTO_REMINDER: "Relance automatique", EVENT_REMINDER: "Rappel avant événement", VALIDATE_HOTEL: "Établissement examiné",
+  RECORD_REFUND: "Remboursement décidé", REFUND_SENT: "Remboursement envoyé", RECORD_PAYOUT: "Reversement envoyé",
   RESERVATION_APPROVAL_L1: "Validation logistique", RESERVATION_APPROVAL_L2: "Validation finances", RESERVATION_APPROVAL_L3: "Validation direction",
 };
 interface Log { id: string; action: string; entity: string; payloadAfter?: string | null; createdAt: string; user?: { email: string; firstName: string; lastName: string; globalRole: string } | null }

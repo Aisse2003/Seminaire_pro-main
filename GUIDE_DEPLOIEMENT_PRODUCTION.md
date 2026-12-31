@@ -48,9 +48,12 @@ JWT_REFRESH_SECRET=production_refresh_secret_key_seminairepro_2026_super_secure
 JWT_REFRESH_EXPIRES_IN=7d
 
 # 4. Clés des Passerelles de Paiement Sénégal (Production)
-WAVE_API_KEY=wave_live_pk_sample_senegal_2026
-ORANGE_MONEY_CLIENT_ID=om_live_client_id_senegal
-ORANGE_MONEY_CLIENT_SECRET=om_live_client_secret_senegal
+DEXPAY_API_URL=https://api.dexpay.africa/api/v1
+DEXPAY_PUBLIC_KEY=pk_live_...
+DEXPAY_API_SECRET=sk_live_...
+# Adresses publiques en https : retour du client, et notifications de DEXPAY
+FRONTEND_URL=https://app.seminairepro.sn
+PUBLIC_URL=https://api.seminairepro.sn
 
 # 5. Serveur SMTP Emails (Production)
 SMTP_HOST=smtp.sendgrid.net
@@ -78,7 +81,7 @@ PDF_STORAGE_DIR=./public/invoices
 | **Sécurité HTTP** | En-têtes HTTPS & HSTS | S'assurer que le serveur reverse-proxy (Nginx / Cloudflare) force HTTPS / TLS 1.3. | 🟩 Prêt |
 | **Rate Limiting** | Protection Brute Force | Actif par défaut à 100 req / 15 min par IP (`src/middlewares/security.middleware.ts`). | 🟩 Prêt |
 | **OWASP XSS** | Assainissement des Données | Actif par défaut via le middleware `sanitizeInputs`. | 🟩 Prêt |
-| **Paiements** | Webhooks Wave & Orange | Renseigner les URL de webhooks réels (`https://api.seminairepro.sn/api/v1/payments/webhook/wave`). | 🟩 Prêt |
+| **Paiements** | DEXPAY | Renseigner les clés réelles, `FRONTEND_URL` et `PUBLIC_URL` en https. Faire un premier paiement réel d'un petit montant avant l'ouverture. | 🟨 À faire |
 | **Build & Runtime** | Compilé JavaScript | Lancer `npm run build` et démarrer via PM2 (`pm2 start dist/index.js --name seminairepro-api`). | 🟩 Prêt |
 
 ---

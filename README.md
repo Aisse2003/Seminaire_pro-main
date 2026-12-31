@@ -21,7 +21,7 @@ Le backend intègre **8 modules fonctionnels** développés en **Clean Architect
 6. **🔒 Module 6 : Réservations & Anti-Double Réservation (`/api/v1/reservations`)**
    - Options temporaires (`OPTION_HELD`), **Verrou transactionnel Anti-Double Réservation**, circuit d'approbation 3 niveaux.
 7. **💳 Module 7 : Factures & Paiements Mobile Money (`/api/v1/payments` & `/api/v1/invoices`)**
-   - Factures Pro Forma & Définitives (TVA 18% FCFA), Webhooks Wave / Orange Money, **Commissions automatiques**.
+   - Factures Pro Forma & Définitives (TVA 18% FCFA), paiement en ligne DEXPAY (Wave, Orange Money, Free Money, carte), **Commissions automatiques**.
 8. **📊 Module 8 : Avis, Notifications & Admin (`/api/v1/admin`)**
    - Avis vérifiés post-événement, modération, notifs in-app, validation des hôtels, audit logs de sécurité.
 
