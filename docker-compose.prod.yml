@@ -25,7 +25,7 @@ services:
       FRONTEND_URL: ${ADRESSE:?ADRESSE est obligatoire, en https}
       PUBLIC_URL: ${ADRESSE}
       CORS_ORIGIN: ${ADRESSE}
-      TRUST_PROXY: 2 # Traefik, puis Nginx
+      TRUST_PROXY: 1 # Nginx, qui transmet l'adresse du visiteur
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET est obligatoire}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PHONE: ${ADMIN_PHONE:-}
