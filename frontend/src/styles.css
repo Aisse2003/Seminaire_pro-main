@@ -11,6 +11,7 @@
   --bad: #a93220;
   --radius: 8px;
   --round: 14px;
+  --out: cubic-bezier(.23, 1, .32, 1);
   font-family: "Archivo Variable", system-ui, sans-serif;
   color: var(--ink);
   background: #fff;
@@ -71,10 +72,10 @@ html { scrollbar-width: none; }
 .big { font-size: clamp(1.6rem, 2.8vw, 2.3rem); font-weight: 700; font-stretch: 114%; letter-spacing: -.015em; }
 .section { margin-top: 5rem; }
 .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--lagoon); color: #fff; position: relative; margin-bottom: 4.5rem; }
-.hero-text { padding: clamp(2.5rem, 6vw, 6rem) clamp(1rem, 4vw, 3.5rem) 13rem; align-self: center; }
-.hero h1 { font-size: clamp(2.1rem, 3.9vw, 3.7rem); font-stretch: 118%; line-height: 1.06; }
+.hero-text { padding: clamp(2.2rem, 4vw, 4rem) clamp(1rem, 4vw, 3.5rem) 12.5rem; align-self: center; }
+.hero h1 { font-size: clamp(2rem, 3.2vw, 3.1rem); font-stretch: 118%; line-height: 1.06; }
 .hero-text p { margin-top: 1.3rem; font-size: 1.15rem; max-width: 42ch; }
-.hero > img { width: 100%; height: 100%; min-height: 600px; object-fit: cover; object-position: 45% 60%; }
+.hero > img { width: 100%; height: 100%; min-height: 530px; object-fit: cover; object-position: 45% 60%; }
 .hero-search { position: absolute; left: clamp(1rem, 4vw, 3.5rem); right: clamp(1rem, 4vw, 3.5rem); bottom: -2.6rem; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8rem 1rem; align-items: end; background: #fff; color: var(--ink); padding: 1.3rem 1.5rem; border-radius: var(--round); box-shadow: 0 18px 50px -18px rgb(8 60 71 / .45); }
 .hero-search .field input, .hero-search .field select { min-height: 50px; }
 .hero-search .field { grid-column: span 2; }
@@ -85,8 +86,7 @@ html { scrollbar-width: none; }
 .venues li:first-child { grid-row: span 2; }
 .venues li:last-child { grid-column: span 2; }
 .venues a { display: block; height: 100%; position: relative; border-radius: var(--round); overflow: hidden; color: #fff; }
-.venues img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
-.venues a:hover img { transform: scale(1.04); }
+.venues img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--out); }
 .venues span { position: absolute; inset: auto 0 0; padding: 4rem 1.4rem 1.2rem; background: linear-gradient(transparent, rgb(5 38 46 / .88)); }
 .venues strong { display: block; font-size: 1.35rem; font-stretch: 108%; }
 .featured { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem; }
@@ -233,7 +233,11 @@ td small { display: block; color: var(--muted); }
 .notice.bad { background: #fbeae7; border-color: var(--bad); }
 .notice.ok { background: #e5f2eb; border-color: var(--ok); }
 .empty { padding: 2rem; background: var(--wash); display: grid; gap: .7rem; justify-items: start; }
-.loading { padding: 2rem 0; color: var(--muted); }
+.loading { padding: 1.5rem 0; display: grid; gap: .8rem; }
+.loading i { height: 18px; border-radius: var(--radius); background: var(--wash); animation: breathe 1.4s ease-in-out infinite; }
+.loading i:nth-of-type(1) { width: 38%; } .loading i:nth-of-type(2) { width: 82%; animation-delay: .12s; } .loading i:nth-of-type(3) { width: 64%; animation-delay: .24s; }
+.app-main .loading i { background: #dfe9ea; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Formulaires */
 .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.2rem; }
@@ -369,8 +373,64 @@ dialog::backdrop { background: rgb(8 40 47 / .6); }
   .cal td { height: 60px; }
   .cal .busy, .cal .closed { font-size: 0; height: 8px; padding: 0; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Mouvements. Courts et sobres dans les espaces de travail, plus libres sur la page d'accueil. */
+.btn, .icon-btn, .chips button, .switch button { transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s var(--out); }
+.btn:active:not(:disabled), .icon-btn:active, .chips button:active { transform: scale(.97); }
+.field input, .field select, .field textarea { transition: border-color .16s ease, box-shadow .16s ease; }
+.side nav a, .side-user a, .side-user button { transition: background-color .16s ease, border-color .16s ease; }
+.more svg { transition: transform .2s var(--out); }
+.site-head nav a:not(.btn) { background: linear-gradient(currentColor, currentColor) 0 calc(100% - .45rem) / 0 2px no-repeat; transition: background-size .28s var(--out); }
+.site-head nav a:not(.btn):hover, .site-head nav a.active { text-decoration: none; background-size: 100% 2px; }
+.featured .plan, .featured img, .hotel-row .thumb { transition: transform .5s var(--out); }
+.venues strong { transition: transform .35s var(--out); }
+.choice a { transition: padding-left .25s var(--out); }
+@media (hover: hover) and (pointer: fine) {
+  .venues a:hover img { transform: scale(1.05); }
+  .venues a:hover strong { transform: translateY(-4px); }
+  .more:hover svg { transform: translateX(5px); }
+  .featured a:hover img, .featured a:hover .plan { transform: translateY(-5px); }
+  .choice a:hover { padding-left: .8rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-text > *, .auth > div > *, .legal > .page-head { animation: rise .55s var(--out) backwards; }
+  .hero-text > :nth-child(2), .auth > div > :nth-child(2) { animation-delay: .08s; }
+  .auth > div > :nth-child(n + 3) { animation-delay: .14s; }
+  .hero > img, .auth > aside img { animation: unveil .9s cubic-bezier(.77, 0, .175, 1) backwards; }
+  .hero-search { animation: rise .6s var(--out) .22s backwards; }
+  .app-main > * { animation: rise .28s var(--out) backwards; }
+  .app-main > :nth-child(2) { animation-delay: 35ms; } .app-main > :nth-child(3) { animation-delay: 70ms; } .app-main > :nth-child(n + 4) { animation-delay: 105ms; }
+  .hotel-row, .map-list li { animation: rise .34s var(--out) backwards; }
+  .hotel-row:nth-child(2) { animation-delay: 45ms; } .hotel-row:nth-child(3) { animation-delay: 90ms; } .hotel-row:nth-child(n + 4) { animation-delay: 135ms; }
+  .bars i { transform-origin: left; animation: fill .6s var(--out) backwards; }
+  .progress li[aria-current] { animation: glow 1.8s ease-in-out 3; }
+  .count { animation: pop .3s var(--out); }
+  .basket { animation: slide-up .32s cubic-bezier(.32, .72, 0, 1); }
+  .toast { animation: slide-up .32s var(--out); }
+  .notice, .form-error, .field-error, .thread li:last-child { animation: rise .24s var(--out); }
+  .side-menu.open { animation: rise .22s var(--out); }
+  .pin.leaflet-marker-icon span { transition: background-color .16s ease; }
+  dialog[open] { animation: open .22s var(--out); }
+  dialog[open]::backdrop { animation: appear .2s ease; }
+  /* Apparition au défilement, sans script. Un navigateur qui ne connaît pas cette règle montre tout d'emblée. */
+  @supports (animation-timeline: view()) {
+    .venues li, .featured li, .how li, .how > img, .partner > *, .planner > *, .wrap .big { animation: scroll-in linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+    .how > img, .partner > *, .planner > * { animation-range: entry 0% entry 45%; }
+  }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes scroll-in { from { opacity: 0; translate: 0 28px; } }
+@keyframes unveil { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
+@keyframes slide-up { from { opacity: 0; transform: translateY(100%); } }
+@keyframes open { from { opacity: 0; transform: scale(.96); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes breathe { 50% { opacity: .45; } }
+@keyframes glow { 50% { border-color: #ffd98a; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .loading i { animation: none; } }
 @media print {
+  * { animation: none !important; }
   .side, .no-print, .toast-zone { display: none !important; }
   .app { display: block; }
   .app-main { padding: 0; background: #fff !important; }

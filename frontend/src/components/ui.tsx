@@ -15,7 +15,7 @@ export function Load<T>({ q, children }: { q: UseQueryResult<T, ApiError>; child
         <button className="btn quiet" onClick={() => q.refetch()}>Réessayer</button>
       </div>
     );
-  return <p className="loading" role="status">Chargement…</p>;
+  return <div className="loading" role="status"><span className="sr">Chargement…</span><i /><i /><i /></div>;
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
@@ -165,16 +165,18 @@ const ToastContext = createContext<(m: string) => void>(() => {});
 export const useToast = () => useContext(ToastContext);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState("");
+  const [turn, setTurn] = useState(0); // rejoue l'arrivée quand un message en remplace un autre
   const timer = useRef(0);
   const show = (m: string) => {
     setMessage(m);
+    setTurn((n) => n + 1);
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setMessage(""), 5000);
   };
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div role="status" className="toast-zone">{message && <div className="toast">{message}</div>}</div>
+      <div role="status" className="toast-zone">{message && <div className="toast" key={turn}>{message}</div>}</div>
     </ToastContext.Provider>
   );
 }
