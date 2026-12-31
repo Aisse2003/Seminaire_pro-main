@@ -57,6 +57,8 @@ export function PublicShell() {
           <Link to="/etablissements">Établissements</Link>
           <Link to="/inscription/organisation">Compte organisation</Link>
           <Link to="/inscription/etablissement">Compte établissement</Link>
+          <Link to="/conditions">Conditions générales</Link>
+          <Link to="/confidentialite">Confidentialité</Link>
         </nav>
       </footer>
     </>

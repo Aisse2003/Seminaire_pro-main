@@ -8,6 +8,7 @@ import Home from "./pages/public/Home";
 import Search from "./pages/public/Search";
 import HotelDetail from "./pages/public/HotelDetail";
 import { ForgotPassword, Login, NewPassword, RegisterChoice, RegisterHotel, RegisterOrg } from "./pages/public/Auth";
+import { Privacy, Terms } from "./pages/public/Legal";
 import OrgDashboard from "./pages/org/Dashboard";
 import { RequestList } from "./pages/org/RequestList";
 import RequestNew from "./pages/org/RequestNew";
@@ -57,6 +58,8 @@ export default function App() {
         <Route path="inscription" element={<RegisterChoice />} />
         <Route path="inscription/organisation" element={<RegisterOrg />} />
         <Route path="inscription/etablissement" element={<RegisterHotel />} />
+        <Route path="conditions" element={<Terms />} />
+        <Route path="confidentialite" element={<Privacy />} />
         <Route path="*" element={<NotFound />} />
       </Route>
 

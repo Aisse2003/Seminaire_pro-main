@@ -248,6 +248,11 @@ td small { display: block; color: var(--muted); }
 .field small.field-error, .form-error { color: var(--bad); font-weight: 600; }
 fieldset { border: 0; padding: 0; margin: 0; }
 .check { display: flex; gap: .7rem; align-items: center; padding: .6rem 0; min-height: 44px; border-bottom: 1px solid var(--line); }
+.check.consent { border-bottom: 0; }
+.legal h2 { margin: 2rem 0 .5rem; font-size: 1.2rem; }
+.legal p, .legal li { max-width: 68ch; line-height: 1.65; }
+.legal p + p { margin-top: .5rem; }
+.legal ul { margin: .5rem 0; padding-left: 1.2rem; }
 .check input { width: 20px; height: 20px; accent-color: var(--lagoon); flex: none; }
 .pick-list { max-height: 340px; overflow-y: auto; border-top: 1px solid var(--line); margin-top: .5rem; }
 .layout-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin-top: .5rem; }

@@ -102,6 +102,11 @@ function PersonFields() {
       <Field name="email" label="E-mail professionnel" type="email" autoComplete="email" required />
       <Field name="phone" label="Téléphone" type="tel" autoComplete="tel" minLength={9} placeholder="+221 77 000 00 00" required />
       <Field name="password" label="Mot de passe" type="password" autoComplete="new-password" wide required {...PASSWORD_RULES} />
+      <label className="check wide consent">
+        <input type="checkbox" name="consent" required />
+        {/* Nouvel onglet : le formulaire déjà rempli n'est pas perdu */}
+        <span>J'accepte les <a href="/conditions" target="_blank" rel="noopener">conditions générales</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a></span>
+      </label>
     </>
   );
 }

@@ -1,0 +1,39 @@
+1. Qui est responsable de vos données
+ATAABA EXPERTISE, Fayenne Dangou Nord, Rufisque, Sénégal. Téléphone : +221 78 751 72 72. E-mail : contact@ataabaexpertise.org.
+Déclaration à la Commission de Protection des Données Personnelles (CDP), selon la loi n° 2008-12 : [NUMÉRO À COMPLÉTER].
+
+2. Ce que nous gardons
+Utilisateurs : nom, prénom, e-mail, téléphone, mot de passe chiffré et rôle dans l'organisation ou l'établissement.
+Organisations et établissements : nom, adresse, contact, NINEA et registre de commerce s'ils sont donnés. Pour les établissements, aussi les photos et la position sur la carte.
+Activité : demandes, devis, messages et pièces jointes, réservations, factures, paiements, remboursements et avis.
+Sécurité : un journal des actions importantes, avec parfois l'adresse IP.
+
+3. Pourquoi
+Ces données servent à gérer les comptes, traiter les demandes et les réservations, établir les factures, payer les établissements, envoyer les notifications, éviter la fraude et tenir la comptabilité. Nous ne vendons pas vos données.
+
+4. Qui les voit
+Les établissements choisis voient votre demande et les informations utiles pour y répondre. Vos collaborateurs voient ce que leur rôle permet. L'équipe SeminairePro y accède pour vous aider et gérer le service.
+La fiche d'un établissement vérifié est publique.
+Nous utilisons aussi ces services :
+- DEXPAY, pour les paiements en ligne ;
+- Resend, pour envoyer les e-mails ;
+- Cloudflare, pour protéger le site ;
+- OpenStreetMap, pour afficher les cartes ;
+- Contabo, société allemande, qui héberge le site et les données.
+Certains de ces services peuvent traiter des données hors du Sénégal.
+
+5. Combien de temps
+Nous gardons les données de votre compte tant qu'il est actif, puis 5 ans.
+Les factures et les montants des réservations sont gardés 10 ans pour la comptabilité.
+
+6. Vos droits
+Vous pouvez demander à voir vos données, les corriger, les supprimer ou vous opposer à leur utilisation. Écrivez à contact@ataabaexpertise.org ou appelez le +221 78 751 72 72. Nous répondons dans un délai d'un mois. Vous pouvez aussi saisir la CDP.
+Pour supprimer votre compte, faites-en la demande à la même adresse. Les données que la loi nous oblige à garder sont conservées le temps nécessaire.
+
+7. Sécurité
+Les échanges avec le site sont chiffrés, les mots de passe ne sont pas lisibles et les pièces jointes ne sont pas publiques.
+
+8. Stockage sur votre appareil
+Le site garde sur votre appareil votre connexion et les établissements que vous avez sélectionnés. Ces informations servent uniquement à faire fonctionner le service.
+
+Dernière mise à jour : [DATE DE PUBLICATION]
