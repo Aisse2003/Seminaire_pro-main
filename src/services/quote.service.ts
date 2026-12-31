@@ -4,6 +4,7 @@ import { TokenPayload } from "../utils/auth";
 import { requireHotel, requireOrg } from "../utils/access";
 import { badRequest, conflict, notFound } from "../utils/errors";
 import { newReference } from "../utils/reference";
+import { bedroomStock } from "./availability.service";
 import { NotificationService } from "./notification.service";
 
 export class QuoteService {
@@ -29,6 +30,12 @@ export class QuoteService {
     if (!rfq) throw notFound("Demande d'événement non trouvée.");
     if (rfq.quotes.some((q) => q.status === "ACCEPTED")) {
       throw conflict("L'organisation a déjà retenu une offre pour cette demande.");
+    }
+    if (bedroomAmount > 0 && rfq.bedroomCount > 0) {
+      const stock = await bedroomStock(prisma, establishmentId);
+      if (rfq.bedroomCount > stock) {
+        throw badRequest(`La demande porte sur ${rfq.bedroomCount} chambres et votre fiche en compte ${stock}. Mettez à jour vos chambres, ou proposez un devis sans chambres.`, "NOT_ENOUGH_BEDROOMS");
+      }
     }
 
     const quote = await prisma.$transaction(async (tx) => {

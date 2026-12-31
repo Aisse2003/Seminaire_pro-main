@@ -5,10 +5,13 @@ import { TokenPayload } from "../utils/auth";
 import { assertOwner, requireOrg } from "../utils/access";
 import { badRequest, conflict, forbidden, notFound } from "../utils/errors";
 import { newReference } from "../utils/reference";
-import { lockEstablishment, lockReservation, occupying, overlapping } from "./availability.service";
+import { assertBedroomsAvailable, lockEstablishment, lockReservation, occupying, overlapping } from "./availability.service";
 import { NotificationService } from "./notification.service";
 
 const NOT_FOUND = "Réservation non trouvée.";
+
+/** Forms send dates without seconds. */
+const toMinute = (d: Date) => Math.floor(d.getTime() / 60_000);
 
 /** Who signs at each level. The account administrator can sign everywhere. */
 const APPROVERS: Record<number, OrgRole[]> = {
@@ -37,6 +40,10 @@ export class ReservationService {
     const endDate = new Date(input.endDate);
     if (startDate < now) throw badRequest("La date de début est déjà passée.");
     if (quote.validUntil < now) throw conflict("Ce devis n'est plus valable.", "QUOTE_EXPIRED");
+    // The price was set for the dates of the request: other dates need a new quote
+    if (toMinute(startDate) < toMinute(quote.eventRequest.startDate) || toMinute(endDate) > toMinute(quote.eventRequest.endDate)) {
+      throw badRequest("Ces dates dépassent celles de la demande. Le devis ne couvre que la période demandée.", "DATES_OUTSIDE_QUOTE");
+    }
 
     if (input.meetingRoomId) {
       const room = await prisma.meetingRoom.findFirst({
@@ -75,6 +82,10 @@ export class ReservationService {
         },
       });
       if (blocked) throw conflict("L'établissement n'est pas disponible à ces dates.", "DATES_BLOCKED");
+
+      if (Number(quote.bedroomAmountCfa) > 0) {
+        await assertBedroomsAvailable(tx, quote.establishmentId, quote.eventRequest.bedroomCount, startDate, endDate, now);
+      }
 
       const optionExpiry = new Date(now.getTime() + (input.optionDurationHours || 48) * 3600 * 1000);
       const totalPrice = Number(quote.totalAmountCfa);

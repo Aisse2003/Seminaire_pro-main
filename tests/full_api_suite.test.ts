@@ -8,7 +8,15 @@ jest.mock("../src/config/db", () => {
   return {
     prisma: {
       user: {
-        findUnique: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockImplementation(async ({ where }: any) => {
+          const user = { id: where.id, status: "ACTIVE", globalRole: "USER", organizationUsers: [], establishmentUsers: [] };
+          if (where.id === "uuid-user-org-admin")
+            return { ...user, email: "direction@senelec.sn", organizationUsers: [{ organizationId: "mock-org-1", role: "ORG_ADMIN", organization: { status: "ACTIVE" } }] };
+          if (where.id === "uuid-user-hotel-admin")
+            return { ...user, email: "commercial@terroubi.sn", establishmentUsers: [{ establishmentId: "mock-hotel-1", role: "HOTEL_ADMIN", establishment: { status: "ACTIVE" } }] };
+          if (where.id === "uuid-user-super-admin") return { ...user, email: "admin@seminairepro.sn", globalRole: "SUPER_ADMIN" };
+          return null;
+        }),
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: "mock-user-1", email: "user@test.sn" }),
         update: jest.fn().mockResolvedValue({ id: "mock-user-1" }),

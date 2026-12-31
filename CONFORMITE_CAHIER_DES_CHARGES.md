@@ -9,7 +9,7 @@
 | 1 | Inscription des organisations | Fait | Sans confirmation de l'e-mail ou du téléphone |
 | 2 | Inscription et validation des hôtels | Fait | Documents légaux et coordonnées bancaires non demandés |
 | 3 | Salles, chambres et forfaits | Fait | |
-| 4 | Calendrier des disponibilités | Partiel | Salles gérées par date. Le stock de chambres n'est pas décompté par date |
+| 4 | Calendrier des disponibilités | Partiel | Salles et stock de chambres gérés par date. Le stock est décompté tous types de chambres confondus |
 | 5 | Recherche multicritère | Partiel | Région, ville, dates, participants, disposition, chambres, prix de la salle, standing, équipement, note, carte. Pas de critère accessibilité ni parking |
 | 6 | Fiches détaillées | Fait | Sans vidéo |
 | 7 | Demande et réponse de devis | Fait | Brouillon, pièce jointe, relance, refus motivé |
@@ -37,7 +37,7 @@
 | 12.1 Paiement | Parcours complet, simulé | Encaissement réel : contrats Wave, Orange Money et banque nécessaires |
 | 12.2 Documents | Bon de réservation, factures, reçu, attestation de service fait, chacun avec numéro et date | Contrat, bon de commande |
 | 13. Modèle économique | Commission selon la formule d'abonnement | Paiement des abonnements, limites propres à chaque formule |
-| 14. Règles de gestion | Réservation des salles, isolation des données, expiration des options, avis après l'événement | Règle 2 pour les chambres. Règle 8 : les conditions d'annulation sont affichées, sans case d'acceptation |
+| 14. Règles de gestion | Réservation des salles et des chambres, isolation des données, expiration des options, avis après l'événement | Règle 8 : les conditions d'annulation sont affichées, sans case d'acceptation |
 | 16. Sécurité | Argon2, droits par rôle, journal, déconnexion après 30 minutes sans activité | Double authentification, HTTPS au déploiement, déclaration à la CDP |
 | 17. Disponibilité | Verrouillage des réservations de salles | Sauvegardes et supervision, à mettre en place sur le serveur |
 | 18. Rapports | Exports CSV des comptes, réservations, commissions et dépenses | Fichiers .xlsx, rapports PDF |

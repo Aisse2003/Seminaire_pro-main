@@ -10,6 +10,13 @@ const updateHotel = jest.fn().mockResolvedValue({ id: "hotel-1" });
 const findPayment = jest.fn().mockResolvedValue(null);
 jest.mock("../src/config/db", () => ({
   prisma: {
+    // The test tokens use the hotel as user id
+    user: {
+      findUnique: async ({ where }: any) => ({
+        id: where.id, email: "h@test.sn", status: "ACTIVE", globalRole: "USER", organizationUsers: [],
+        establishmentUsers: [{ establishmentId: where.id, role: "HOTEL_ADMIN", establishment: { status: "ACTIVE" } }],
+      }),
+    },
     establishment: { update: (args: unknown) => updateHotel(args) },
     payment: { findUnique: () => findPayment() },
     reservation: { findUnique: jest.fn().mockResolvedValue({ id: "res-1", organizationId: "org-1", establishmentId: "hotel-1" }) },
@@ -25,7 +32,7 @@ describe("SÉCURITÉ", () => {
   beforeAll(async () => {
     app = (await import("../src/index")).default;
     const { generateToken } = await import("../src/utils/auth");
-    const hotel = (hotelId: string) => generateToken({ userId: "u", email: "h@test.sn", globalRole: "USER", hotelId, hotelRole: "HOTEL_ADMIN" });
+    const hotel = (hotelId: string) => generateToken({ userId: hotelId, email: "h@test.sn", globalRole: "USER", hotelId, hotelRole: "HOTEL_ADMIN" });
     hotelToken = hotel("hotel-1");
     otherHotelToken = hotel("hotel-2");
   });
