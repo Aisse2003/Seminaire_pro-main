@@ -1,6 +1,5 @@
 1. Qui est responsable de vos données
 ATAABA EXPERTISE, Fayenne Dangou Nord, Rufisque, Sénégal. Téléphone : +221 78 751 72 72. E-mail : contact@ataabaexpertise.org.
-Déclaration à la Commission de Protection des Données Personnelles (CDP), selon la loi n° 2008-12 : [NUMÉRO À COMPLÉTER].
 
 2. Ce que nous gardons
 Utilisateurs : nom, prénom, e-mail, téléphone, mot de passe chiffré et rôle dans l'organisation ou l'établissement.
@@ -27,7 +26,7 @@ Nous gardons les données de votre compte tant qu'il est actif, puis 5 ans.
 Les factures et les montants des réservations sont gardés 10 ans pour la comptabilité.
 
 6. Vos droits
-Vous pouvez demander à voir vos données, les corriger, les supprimer ou vous opposer à leur utilisation. Écrivez à contact@ataabaexpertise.org ou appelez le +221 78 751 72 72. Nous répondons dans un délai d'un mois. Vous pouvez aussi saisir la CDP.
+Vous pouvez demander à voir vos données, les corriger, les supprimer ou vous opposer à leur utilisation. Écrivez à contact@ataabaexpertise.org ou appelez le +221 78 751 72 72. Nous répondons dans un délai d'un mois. Vous pouvez aussi saisir la Commission de Protection des Données Personnelles (CDP).
 Pour supprimer votre compte, faites-en la demande à la même adresse. Les données que la loi nous oblige à garder sont conservées le temps nécessaire.
 
 7. Sécurité
@@ -36,4 +35,4 @@ Les échanges avec le site sont chiffrés, les mots de passe ne sont pas lisible
 8. Stockage sur votre appareil
 Le site garde sur votre appareil votre connexion et les établissements que vous avez sélectionnés. Ces informations servent uniquement à faire fonctionner le service.
 
-Dernière mise à jour : [DATE DE PUBLICATION]
+Dernière mise à jour : 31 décembre 2026
