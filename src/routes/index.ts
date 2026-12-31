@@ -11,6 +11,7 @@ import reviewRoutes from "./review.routes";
 import notificationRoutes from "./notification.routes";
 import adminRoutes from "./admin.routes";
 import uploadRoutes from "./upload.routes";
+import { DexpayService } from "../services/dexpay.service";
 
 const router = Router();
 
@@ -34,6 +35,7 @@ router.get("/health", (req, res) => {
     service: "SeminairePro Backend API",
     version: "1.0.0",
     timestamp: new Date().toISOString(),
+    onlinePaymentReady: DexpayService.ready,
   });
 });
 

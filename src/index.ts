@@ -7,6 +7,7 @@ import { errorHandler } from "./middlewares/error.middleware";
 import { RawBodyRequest } from "./middlewares/webhook.middleware";
 import { runMaintenance } from "./services/maintenance.service";
 import { UploadService } from "./services/upload.service";
+import { DexpayService } from "./services/dexpay.service";
 import { sanitizeInputs, rateLimiter } from "./middlewares/security.middleware";
 
 const app = express();
@@ -83,6 +84,8 @@ if (process.env.NODE_ENV !== "test") {
   const maintain = () => runMaintenance().catch((err) => console.error("⚠️ Maintenance failed:", err));
   void maintain();
   setInterval(maintain, 5 * 60 * 1000).unref();
+  void DexpayService.checkAccess();
+  setInterval(() => void DexpayService.checkAccess(), 60 * 1000).unref();
 
   app.listen(PORT, () => {
     console.log(`🔒 [SeminairePro Backend API Hardened] Serveur sécurisé en cours d'exécution sur le port ${PORT}`);

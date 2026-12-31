@@ -33,6 +33,13 @@ if (publicKey || secretKey) {
 /** DEXPAY API. The keys never leave this file: no log, no error message. */
 export class DexpayService {
   static readonly enabled = Boolean(publicKey && secretKey);
+  /** True once DEXPAY accepts our keys from this server, false when it rejects them (key, or IP address not allowed). */
+  static ready: boolean | null = null;
+
+  /** Reads a reference that does not exist: no payment is created. */
+  static async checkAccess() {
+    if (this.enabled && !this.ready) await this.call("GET", "/checkout-sessions/controle-acces").catch(() => {});
+  }
 
   static createSession(p: { reference: string; label: string; amountCfa: number; reservationId: string; expiresAt: Date }): Promise<DexpaySession> {
     const back = `${returnUrl}/organisation/reservations/${p.reservationId}?paiement=${encodeURIComponent(p.reference)}`;
@@ -79,6 +86,8 @@ export class DexpayService {
       console.error(`⚠️ DEXPAY injoignable (${where}) : ${(err as Error).name}`);
       throw unavailable();
     }
+    if (status === 401 || status === 403) this.ready = false;
+    else if (status < 500) this.ready = true;
     if (method === "GET" && status === 404) return null;
     let data: any;
     try { data = JSON.parse(text); } catch { data = null; }

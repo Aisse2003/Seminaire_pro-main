@@ -72,6 +72,17 @@ const at = (days: number, hour: number) => new Date((Math.floor(Date.now() / DAY
   beforeEach(() => { down = false; sent = []; });
   afterAll(async () => { jest.restoreAllMocks(); await prisma?.$disconnect(); });
 
+  it("dit si DEXPAY accepte nos clés depuis ce serveur, sans créer de paiement", async () => {
+    const { DexpayService } = await import("../src/services/dexpay.service");
+    const health = async () => (await request(app).get("/api/v1/health")).body.onlinePaymentReady;
+    DexpayService.ready = null;
+    (global.fetch as jest.Mock).mockImplementationOnce(async () => new Response(JSON.stringify({ message: "Adresse IP non autorisée" }), { status: 403 }));
+    await DexpayService.checkAccess();
+    expect(await health()).toBe(false);
+    await DexpayService.checkAccess();
+    expect([await health(), sent]).toEqual([true, []]);
+  });
+
   it("ouvre une page de paiement au bon montant, avec retour sur la réservation", async () => {
     const id = await confirmed();
     const { status, data } = await pay(id, 60000);
