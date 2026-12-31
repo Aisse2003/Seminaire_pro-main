@@ -177,6 +177,9 @@ Après revue complète des 28 chapitres du cahier des charges, 6 endpoints et fo
 | `POST` | `/admin/hotels/:id/validate` | Approbation officielle ou rejet d'un hôtel. | `SUPER_ADMIN`, `PARTNER_MANAGER` |
 | `GET` | `/admin/dashboard` | Tableau de bord analytique global SeminairePro. | `SUPER_ADMIN`, `FINANCIAL_MANAGER` |
 | `GET` | `/admin/commissions` | Suivi des commissions calculées et perçues. | `SUPER_ADMIN`, `FINANCIAL_MANAGER` |
+| `GET`, `POST` | `/admin/payouts` | Sommes à reverser aux établissements, et enregistrement d'un envoi. | `SUPER_ADMIN`, `FINANCIAL_MANAGER` |
+| `POST` | `/admin/refunds/:id/sent` | Enregistre un remboursement envoyé au client. | `SUPER_ADMIN`, `FINANCIAL_MANAGER` |
+| `GET` | `/payments/payouts` | Reversements dus et reçus par l'établissement. | `HOTEL_ADMIN`, `HOTEL_FINANCE` |
 | `GET` | `/admin/audit-logs` | Consultation du journal d'audit de sécurité. | `SUPER_ADMIN` |
 
 ---

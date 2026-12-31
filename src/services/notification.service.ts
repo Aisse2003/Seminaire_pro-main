@@ -47,6 +47,15 @@ export class NotificationService {
     }
   }
 
+  /** The people in charge of money at SeminairePro. */
+  static async notifyPlatform(title: string, body: string) {
+    try {
+      await this.deliver(await prisma.user.findMany({ where: { globalRole: { in: ["SUPER_ADMIN", "FINANCIAL_MANAGER"] }, status: "ACTIVE" }, select: { id: true, email: true } }), title, body);
+    } catch (err) {
+      console.error("⚠️ Notification failed:", err);
+    }
+  }
+
   private static async deliver(users: { id: string; email: string }[], title: string, body: string, exceptUserId?: string) {
     const targets = users.filter((u) => u.id !== exceptUserId);
     if (!targets.length) return;

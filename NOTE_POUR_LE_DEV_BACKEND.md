@@ -58,6 +58,9 @@ La seconde migration ajoute `messages.establishmentId` et `reviews.rejectedAt`, 
 | `GET /establishments/statistics` | Occupation, avis, annulations, commissions |
 | `GET /admin/accounts`, `PUT /admin/organizations/:id/status`, `PUT /admin/hotels/:id/status` | Suspendre, fermer ou réactiver un compte |
 | `PUT /admin/hotels/:id/subscription` | Formule d'abonnement |
+| `GET` et `POST /admin/payouts` | Sommes à reverser aux établissements, envoi noté |
+| `POST /admin/refunds/:id/sent` | Remboursement envoyé au client |
+| `GET /payments/payouts` | Reversements vus par l'établissement |
 | `GET /admin/reservations`, `GET` et `PUT /admin/team` | Suivi global, rôles de la plateforme |
 
 `/invoices/:reservationId/pdf?type=` accepte aussi `BON_DE_RESERVATION`, `RECU_PAIEMENT` et `ATTESTATION_SERVICE_FAIT`.
@@ -68,11 +71,11 @@ La seconde migration ajoute `messages.establishmentId` et `reviews.rejectedAt`, 
 
 ## Ce qui reste à faire
 
-1. **Argent encaissé.** `dexpay.service.ts` encaisse sur un seul compte DEXPAY, celui des clés. Si c'est celui de la plateforme, elle doit reverser leur part aux établissements : rien ne le suit encore, et la commission reste notée comme due par l'établissement. Virement, chèque et paiement sur facture restent en attente : aucun écran ne permet de les confirmer.
+1. **Argent encaissé.** Tout paiement en ligne arrive sur le compte DEXPAY de la plateforme. `payout.service.ts` calcule la part de chaque établissement : reçu, moins remboursements, moins commission, moins ce qui est déjà envoyé. Elle est due après l'événement, ou après une annulation une fois le remboursement décidé. Les envois se font à la main, puis se notent dans Administration > Reversements. Les frais prélevés par DEXPAY ne sont pas comptés. Virement, chèque et paiement sur facture restent en attente : aucun écran ne permet de les confirmer.
 2. **SMTP.** À configurer pour que les e-mails partent. L'envoi réel n'a pas été testé.
 3. **Session d'un collaborateur retiré.** Son jeton reste valable jusqu'à son expiration, un jour au maximum.
 4. **Anciennes pièces jointes.** Les nouvelles sont protégées, dans `DOCUMENT_DIR`. Celles envoyées avant restent ouvertes à toute personne qui connaît leur adresse. Les dossiers `uploads/` et `documents-prives/` sont à sauvegarder.
-5. **Remboursements.** L'hôtel les enregistre et la commission suit, mais le virement reste à faire à la main : la documentation de DEXPAY ne décrit pas d'appel de remboursement.
+5. **Remboursements.** L'établissement décide du montant et la commission suit. Si l'argent est chez la plateforme (`byPlatform`), c'est elle qui l'envoie et le note (`sentAt`). L'envoi se fait à la main : la documentation de DEXPAY ne décrit pas d'appel de remboursement.
 6. **Double authentification et SMS.** Prévus au cahier des charges, non réalisés.
 7. **Stock de chambres.** Il est décompté par nuit, tous types confondus : la demande ne précise pas le type voulu.
 

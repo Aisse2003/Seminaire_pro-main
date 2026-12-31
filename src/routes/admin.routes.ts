@@ -3,7 +3,8 @@ import { AdminController } from "../controllers/admin.controller";
 import { authenticate } from "../middlewares/auth.middleware";
 import { authorizeRoles } from "../middlewares/rbac.middleware";
 import { validate } from "../middlewares/validate.middleware";
-import { AccountStatusSchema, SubscriptionSchema, TeamRoleSchema, ValidateHotelSchema } from "../dtos";
+import { PaymentController } from "../controllers/payment.controller";
+import { AccountStatusSchema, RecordPayoutSchema, RefundSentSchema, SubscriptionSchema, TeamRoleSchema, ValidateHotelSchema } from "../dtos";
 
 const router = Router();
 
@@ -33,6 +34,11 @@ router.get(
   authorizeRoles(["SUPER_ADMIN", "FINANCIAL_MANAGER"]),
   AdminController.getCommissions
 );
+
+const finance = authorizeRoles(["SUPER_ADMIN", "FINANCIAL_MANAGER"]);
+router.get("/payouts", finance, PaymentController.payouts);
+router.post("/payouts", finance, validate(RecordPayoutSchema), PaymentController.recordPayout);
+router.post("/refunds/:id/sent", finance, validate(RefundSentSchema), PaymentController.refundSent);
 
 router.get(
   "/audit-logs",

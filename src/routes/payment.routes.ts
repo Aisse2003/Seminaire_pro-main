@@ -26,6 +26,8 @@ router.post(
 
 router.post("/refunds", authorizeRoles(["HOTEL_ADMIN", "HOTEL_FINANCE"]), validate(RecordRefundSchema), PaymentController.refund);
 
+router.get("/payouts", authorizeRoles(["HOTEL_ADMIN", "HOTEL_FINANCE"]), PaymentController.hotelPayouts);
+
 router.get(
   "/status/:transactionRef",
   authorizeRoles(["ORG_ADMIN", "ORG_FINANCE", "HOTEL_ADMIN", "HOTEL_FINANCE"]),

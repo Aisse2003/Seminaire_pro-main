@@ -33,6 +33,15 @@ const PENDING_MINUTES = 30;
 /** Paid on the DEXPAY page. The other methods (transfer, cheque, invoice) are settled outside the platform. */
 const ONLINE_METHODS = ["MOBILE_MONEY_WAVE", "MOBILE_MONEY_ORANGE", "MOBILE_MONEY_FREE", "CREDIT_CARD"];
 const DEXPAY = "DEXPAY";
+/** Money received on the DEXPAY account of the platform, not by the hotel. */
+export const HELD_BY_PLATFORM = { provider: DEXPAY, status: "SUCCESS" } as const;
+
+/** What the platform still holds for a reservation, once the refunds already decided are taken out. */
+export async function heldByPlatform(db: Pick<PrismaClient, "payment" | "refund">, reservationId: string): Promise<number> {
+  const received = await db.payment.aggregate({ where: { reservationId, ...HELD_BY_PLATFORM }, _sum: { amountCfa: true } });
+  const refunded = await db.refund.aggregate({ where: { reservationId, byPlatform: true }, _sum: { amountCfa: true } });
+  return Number(received._sum.amountCfa ?? 0) - Number(refunded._sum.amountCfa ?? 0);
+}
 
 export class PaymentService {
   /**
@@ -258,12 +267,12 @@ export class PaymentService {
   }
 
   /**
-   * The hotel records what it gave back, and what it keeps under its cancellation policy.
-   * The transfer itself is made outside the platform: DEXPAY documents no refund call.
+   * The hotel decides what goes back to the client, and what it keeps under its cancellation policy.
+   * Whoever holds the money sends it, by hand: DEXPAY documents no refund call.
    */
   static async recordRefund(input: RecordRefundInput, user: TokenPayload) {
     const establishmentId = requireHotel(user);
-    const { refund, reservation, left } = await prisma.$transaction(async (tx) => {
+    const { refund, reservation, left, byPlatform } = await prisma.$transaction(async (tx) => {
       await lockReservation(tx, input.reservationId);
       const reservation = await tx.reservation.findFirst({ where: { id: input.reservationId, establishmentId } });
       if (!reservation) throw notFound("Réservation non trouvée.");
@@ -274,8 +283,9 @@ export class PaymentService {
       }
       if (input.amountCfa + input.keptCfa > due) throw badRequest(`Le total dépasse le montant à traiter (${due} FCFA).`, "AMOUNT_TOO_HIGH");
 
+      const byPlatform = input.amountCfa > 0 && input.amountCfa <= (await heldByPlatform(tx, reservation.id));
       const refund = await tx.refund.create({
-        data: { reservationId: reservation.id, amountCfa: input.amountCfa, keptCfa: input.keptCfa, note: input.note },
+        data: { reservationId: reservation.id, amountCfa: input.amountCfa, keptCfa: input.keptCfa, note: input.note, byPlatform },
       });
 
       // The platform only takes its share of what the hotel really keeps
@@ -297,16 +307,17 @@ export class PaymentService {
           payloadAfter: JSON.stringify({ amountCfa: input.amountCfa, keptCfa: input.keptCfa, note: input.note }),
         },
       });
-      return { refund, reservation, left: due - input.amountCfa - input.keptCfa };
+      return { refund, reservation, byPlatform, left: due - input.amountCfa - input.keptCfa };
     });
 
     const kept = input.keptCfa ? ` ${input.keptCfa} FCFA conservés par l'établissement. Motif : ${input.note}` : "";
     await NotificationService.notifyOrganization(
       reservation.organizationId,
-      input.amountCfa ? "Remboursement enregistré" : "Annulation sans remboursement",
-      `${input.amountCfa} FCFA remboursés, réservation ${reservation.bookingNumber}.${kept}`,
+      byPlatform ? "Remboursement accepté" : input.amountCfa ? "Remboursement enregistré" : "Annulation sans remboursement",
+      `${input.amountCfa} FCFA ${byPlatform ? "vous seront remboursés par SeminairePro" : "remboursés"}, réservation ${reservation.bookingNumber}.${kept}`,
       ["ORG_ADMIN", "ORG_FINANCE"]
     );
+    if (byPlatform) await NotificationService.notifyPlatform("Remboursement à envoyer", `${input.amountCfa} FCFA à rendre au client, réservation ${reservation.bookingNumber}.`);
     return { refund, refundDueCfa: left };
   }
 

@@ -316,6 +316,15 @@ export const RecordRefundSchema = z.object({
 }).refine((d) => d.amountCfa + d.keptCfa > 0, { path: ["amountCfa"], message: "Indiquez un montant" })
   .refine((d) => !d.keptCfa || !!d.note, { path: ["note"], message: "Expliquez pourquoi une partie est conservée" });
 
+/** Reference of a transfer made by hand */
+const transferNote = z.string().trim().min(3, "Indiquez la référence de l'envoi").max(300);
+export const RecordPayoutSchema = z.object({
+  establishmentId: z.string().uuid(),
+  amountCfa: z.number().positive(),
+  note: transferNote,
+});
+export const RefundSentSchema = z.object({ note: transferNote });
+
 export const PaymentWebhookSchema = z.object({
   transactionRef: z.string().min(1),
   status: z.enum(["SUCCESS", "FAILED"]),

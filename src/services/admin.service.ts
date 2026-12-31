@@ -2,6 +2,7 @@ import { AccountStatus, GlobalRole, SubscriptionTier } from "@prisma/client";
 import { prisma } from "../config/db";
 import { badRequest, notFound } from "../utils/errors";
 import { NotificationService } from "./notification.service";
+import { HELD_BY_PLATFORM } from "./payment.service";
 
 export class AdminService {
   /**
@@ -94,7 +95,8 @@ export class AdminService {
     return await prisma.commission.findMany({
       include: {
         establishment: { select: { name: true, city: true } },
-        reservation: { select: { bookingNumber: true, totalPriceCfa: true } },
+        // Paid online: the platform holds the money and keeps its commission
+        reservation: { select: { bookingNumber: true, totalPriceCfa: true, _count: { select: { payments: { where: HELD_BY_PLATFORM } } } } },
       },
       orderBy: { createdAt: "desc" },
     });

@@ -153,6 +153,94 @@ const at = (days: number, hour: number) => new Date((Math.floor(Date.now() / DAY
     const res = await request(app).post("/api/v1/payments/webhook/simulation").set("Content-Type", "application/json").set("X-Webhook-Signature", createHmac("sha256", "simulation").update(body).digest("hex")).send(body);
     expect(res.status).toBe(409);
   });
+
+  describe("Reversements aux hôtels", () => {
+    let admin: string;
+    const paid = async (amount = 200000) => {
+      const id = await confirmed(), ref = (await pay(id, amount)).data.payment.transactionRef;
+      sessions.get(ref).status = "completed";
+      await notify(ref).expect(200);
+      return id;
+    };
+    const over = (id: string) => prisma.reservation.update({ where: { id }, data: { startDate: new Date(Date.now() - 2 * DAY), endDate: new Date(Date.now() - DAY), meetingRoomId: null } });
+    const overview = async () => (await call("get", "/admin/payouts", admin)).data;
+    const mine = async () => (await overview()).hotels.find((h: any) => h.id === hotelId) ?? { readyCfa: 0, lines: [] };
+    const line = async (id: string) => (await mine()).lines.find((l: any) => l.reservationId === id);
+    const payout = (amountCfa: number, token = admin, note = "Wave 123") => call("post", "/admin/payouts", token, { establishmentId: hotelId, amountCfa, note });
+    const refund = (reservationId: string, amountCfa: number, keptCfa = 0) => call("post", "/payments/refunds", hotel, { reservationId, amountCfa, keptCfa, note: "Conditions" });
+    const cancel = (id: string) => call("post", `/reservations/${id}/cancel`, org, { reason: "Report" });
+
+    beforeAll(async () => {
+      const { generateToken } = await import("../src/utils/auth");
+      const a = await prisma.user.create({ data: { firstName: "A", lastName: "A", email: `admin-dex-${tag}@test.sn`, phone: `admin-dex-${tag}`, passwordHash: "-", globalRole: "FINANCIAL_MANAGER", status: "ACTIVE" } });
+      admin = generateToken({ userId: a.id, email: a.email, globalRole: "FINANCIAL_MANAGER" });
+    });
+
+    it("reverse la part de l'hôtel après l'événement, commission gardée, une seule fois", async () => {
+      const id = await paid();
+      expect(await line(id)).toMatchObject({ state: "LATER", receivedCfa: 200000, commissionCfa: 20000, amountCfa: 180000 });
+      expect((await payout(180000)).code).toBe("NOTHING_TO_PAY_OUT");
+      await over(id);
+      expect((await mine()).readyCfa).toBe(180000);
+      expect((await payout(180000, hotel)).status).toBe(403);
+      expect((await payout(180000, org)).status).toBe(403);
+      expect((await payout(200000)).code).toBe("AMOUNT_CHANGED");
+      expect((await Promise.all([payout(180000), payout(180000), payout(180000)])).map((r) => r.status).sort()).toEqual([201, 409, 409]);
+      expect(await line(id)).toBeUndefined();
+      expect((await prisma.commission.findUniqueOrThrow({ where: { reservationId: id } })).isPaidToPlatform).toBe(true);
+      const seen = (await call("get", "/payments/payouts", hotel)).data;
+      expect([Number(seen.history[0].amountCfa), seen.history[0].note]).toEqual([180000, "Wave 123"]);
+      expect((await call("get", "/payments/payouts", org)).status).toBe(403);
+    });
+
+    it("après une annulation : attend la décision de l'hôtel, rembourse le client, reverse le reste", async () => {
+      const id = await paid();
+      expect((await cancel(id)).status).toBe(200);
+      expect(await line(id)).toMatchObject({ state: "WAITING", amountCfa: 0 });
+      expect((await call("get", `/reservations/${id}`, hotel)).data.refundByPlatform).toBe(true);
+      expect((await refund(id, 150000, 50000)).status).toBe(201);
+      // 50000 kept by the hotel, minus 10 %
+      expect(await line(id)).toMatchObject({ state: "READY", refundedCfa: 150000, commissionCfa: 5000, amountCfa: 45000 });
+
+      const due = (await overview()).refunds.find((r: any) => r.reservation.id === id);
+      expect(Number(due.amountCfa)).toBe(150000);
+      const sentBy = (token: string) => call("post", `/admin/refunds/${due.id}/sent`, token, { note: "OM 77" });
+      expect((await sentBy(hotel)).status).toBe(403);
+      expect((await Promise.all([sentBy(admin), sentBy(admin)])).map((r) => r.status).sort()).toEqual([200, 409]);
+      expect((await overview()).refunds.some((r: any) => r.reservation.id === id)).toBe(false);
+      expect((await call("get", `/reservations/${id}`, org)).data.refunds[0]).toMatchObject({ byPlatform: true, sentNote: "OM 77" });
+      expect((await payout(45000)).status).toBe(201);
+    });
+
+    it("ne doit rien à l'hôtel quand tout est remboursé", async () => {
+      const id = await paid();
+      await cancel(id);
+      expect((await refund(id, 200000)).status).toBe(201);
+      expect(await line(id)).toBeUndefined();
+    });
+
+    it("ne reverse jamais un trop-perçu, et déduit un remboursement décidé après l'envoi", async () => {
+      const id = await confirmed(), late = (await pay(id)).data.payment.transactionRef;
+      await age(late, 31);
+      const deposit = (await pay(id, 60000)).data.payment.transactionRef;
+      for (const ref of [deposit, late]) { sessions.get(ref).status = "completed"; await notify(ref).expect(200); }
+      await over(id);
+      expect(await line(id)).toMatchObject({ receivedCfa: 260000, refundedCfa: 60000, amountCfa: 180000 });
+      expect((await payout(180000)).status).toBe(201);
+      expect((await refund(id, 60000)).status).toBe(201);
+      expect(await line(id)).toBeUndefined();
+
+      // Exceptional correction after the payout
+      await prisma.refund.create({ data: { reservationId: id, amountCfa: 30000, byPlatform: true } });
+      expect((await mine()).readyCfa).toBe(-30000);
+      expect((await payout(-30000)).status).toBe(400);
+      const next = await paid();
+      await over(next);
+      expect((await mine()).readyCfa).toBe(150000);
+      expect((await payout(150000)).status).toBe(201);
+      expect((await mine()).readyCfa).toBe(0);
+    });
+  });
 });
 
 describe("RÉGLAGES DEXPAY", () => {

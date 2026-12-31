@@ -15,6 +15,7 @@ import { TokenPayload } from "../utils/auth";
 import { badRequest, conflict, notFound } from "../utils/errors";
 import { inviteMember, memberUser } from "./invitation.service";
 import { lockEstablishment, occupying, overlapping } from "./availability.service";
+import { HELD_BY_PLATFORM } from "./payment.service";
 
 export class EstablishmentService {
   /**
@@ -375,7 +376,7 @@ export class EstablishmentService {
       }),
       prisma.commission.findMany({
         where: { establishmentId },
-        include: { reservation: { select: { bookingNumber: true, totalPriceCfa: true } } },
+        include: { reservation: { select: { bookingNumber: true, totalPriceCfa: true, _count: { select: { payments: { where: HELD_BY_PLATFORM } } } } } },
         orderBy: { createdAt: "desc" },
       }),
     ]);
