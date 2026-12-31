@@ -43,6 +43,8 @@ export class AuthService {
   static async currentSession(token: TokenPayload): Promise<TokenPayload | null> {
     const user = await prisma.user.findUnique({ where: { id: token.userId }, include: withMemberships });
     if (!user) return null;
+    // A new password ends the sessions opened with the previous one (token dates are in whole seconds)
+    if (user.passwordChangedAt && (token.iat ?? 0) < Math.floor(user.passwordChangedAt.getTime() / 1000)) return null;
     const orgUser = user.organizationUsers.find((m) => m.organizationId === token.orgId);
     const hotelUser = user.establishmentUsers.find((m) => m.establishmentId === token.hotelId);
     if ((token.orgId && !orgUser) || (token.hotelId && !hotelUser)) return null;
@@ -265,7 +267,7 @@ export class AuthService {
     if (!user || user.status !== "ACTIVE" || !isPasswordTokenValid(resetToken, user)) {
       throw badRequest("Ce lien n'est plus valable. Demandez-en un nouveau.", "INVALID_TOKEN");
     }
-    await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(newPassword) } });
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(newPassword), passwordChangedAt: new Date() } });
     return { message: "Mot de passe enregistré." };
   }
 

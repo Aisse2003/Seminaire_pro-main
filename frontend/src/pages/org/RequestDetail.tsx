@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { DownloadSimple, Printer } from "@phosphor-icons/react";
+import { Attachment } from "../../components/Attachment";
 import { Messages } from "../../components/Messages";
 import { QuoteActions } from "../../components/QuoteActions";
 import { Badge, Empty, Facts, Load, PageHead, Stars, useToast } from "../../components/ui";
@@ -37,7 +38,7 @@ export default function RequestDetail() {
         return (
           <>
             <PageHead title={r.title} sub={<>{r.referenceNumber}, {period(r.startDate, r.endDate)} <Badge kind="request" status={r.status} /></>}>
-              {waiting.length > 0 && can(session, "requestCreate") && <button className="btn no-print" onClick={remind} disabled={reminding}>Relancer {plural(waiting.length, "établissement")}</button>}
+              {waiting.length > 0 && r.status === "SENT" && can(session, "requestCreate") && <button className="btn no-print" onClick={remind} disabled={reminding}>Relancer {plural(waiting.length, "établissement")}</button>}
             </PageHead>
             {r.quotes.length > 0 ? <Comparison request={r} /> : (
               <Empty title="Pas encore de devis">
@@ -58,7 +59,7 @@ export default function RequestDetail() {
                   ["Ville", r.preferredCity],
                   ["Budget max.", r.budgetLimitCfa ? fcfa(r.budgetLimitCfa) : null],
                   ["Réponse avant", dateTime(r.responseDeadline)],
-                  ["Pièce jointe", r.attachmentUrl && <a href={r.attachmentUrl} target="_blank" rel="noreferrer">Ouvrir le document</a>],
+                  ["Pièce jointe", r.attachmentUrl && <Attachment url={r.attachmentUrl} label="Télécharger le document" />],
                   ["Besoins", r.specialRequests && <span style={{ whiteSpace: "pre-wrap" }}>{r.specialRequests}</span>],
                 ]} />
                 {r.targets?.filter((t) => t.declinedAt).map((t) => <p key={t.id} style={{ marginTop: "1rem" }}><strong>{t.establishment?.name} a décliné.</strong> {t.declineReason}</p>)}

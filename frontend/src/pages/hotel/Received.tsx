@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Attachment } from "../../components/Attachment";
 import { Messages } from "../../components/Messages";
 import { Badge, Empty, Facts, Field, Form, Load, Modal, number, PageHead, text, useToast } from "../../components/ui";
 import { api, useApi, useRefresh } from "../../lib/api";
@@ -63,7 +64,7 @@ export function ReceivedDetail() {
                 ["Type", r.eventType], ["Début", dateTime(r.startDate)], ["Fin", dateTime(r.endDate)], ["Participants", r.participantCount], ["Chambres", r.bedroomCount],
                 ["Ville", r.preferredCity], ["Budget max.", r.budgetLimitCfa ? fcfa(r.budgetLimitCfa) : null], ["Réponse avant", dateTime(r.responseDeadline)],
                 ["Besoins", r.specialRequests && <span style={{ whiteSpace: "pre-wrap" }}>{r.specialRequests}</span>],
-                ["Pièce jointe", r.attachmentUrl && <a href={r.attachmentUrl} target="_blank" rel="noreferrer">Ouvrir le document</a>],
+                ["Pièce jointe", r.attachmentUrl && <Attachment url={r.attachmentUrl} label="Télécharger le document" />],
               ]} />
             </section>
           </div>

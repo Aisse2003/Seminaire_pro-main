@@ -162,6 +162,13 @@ export interface Payment {
   createdAt: string;
   paidAt?: string | null;
 }
+export interface Refund {
+  id: string;
+  amountCfa: Money;
+  keptCfa: Money;
+  note?: string | null;
+  createdAt: string;
+}
 export interface Approval {
   id: string;
   level: number;
@@ -198,6 +205,9 @@ export interface Reservation {
   eventRequest?: EventRequest;
   approvals?: Approval[];
   payments?: Payment[];
+  refunds?: Refund[];
+  /** Reste à rembourser après une annulation ou un trop-perçu */
+  refundDueCfa?: number;
   review?: { id: string } | null;
 }
 export interface AvailabilityBlock {

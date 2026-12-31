@@ -26,6 +26,8 @@ export const env = {
   /** Public address of this API, used for uploaded files. Guessed from the request if empty */
   PUBLIC_URL: (process.env.PUBLIC_URL || "").replace(/\/$/, ""),
   UPLOAD_DIR: process.env.UPLOAD_DIR || "./uploads",
+  /** Attachments of requests and messages. Must stay out of any folder served by the web server */
+  DOCUMENT_DIR: process.env.DOCUMENT_DIR || "./documents-prives",
   /** Without these two, the matching webhook refuses every call */
   WAVE_WEBHOOK_SECRET: process.env.WAVE_WEBHOOK_SECRET || "",
   ORANGE_WEBHOOK_SECRET: process.env.ORANGE_WEBHOOK_SECRET || "",

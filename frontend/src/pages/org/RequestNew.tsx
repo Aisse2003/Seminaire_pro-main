@@ -45,7 +45,7 @@ function RequestForm({ draft }: { draft?: EventRequest }) {
           text(d, "notes"),
         ].filter(Boolean).join("\n");
         const file = d.get("file");
-        const attachmentUrl = file instanceof File && file.size ? await uploadFile(file) : (draft?.attachmentUrl ?? undefined);
+        const attachmentUrl = file instanceof File && file.size ? await uploadFile(file, true) : (draft?.attachmentUrl ?? undefined);
         const created = await api<EventRequest>(draft ? `/event-requests/${draft.id}` : "/event-requests", draft ? "PUT" : "POST", {
           draft: asDraft, attachmentUrl,
           title: text(d, "title"), eventType: d.get("eventType"), startDate, endDate, responseDeadline,

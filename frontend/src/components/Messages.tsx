@@ -4,6 +4,7 @@ import { api, uploadFile, useApi, useRefresh } from "../lib/api";
 import { dateTime } from "../lib/format";
 import { useSession } from "../lib/session";
 import type { Message } from "../lib/types";
+import { Attachment } from "./Attachment";
 import { Field, Form, Load, text } from "./ui";
 
 /**
@@ -41,7 +42,7 @@ export function Messages({ requestId, hotels }: { requestId: string; hotels?: { 
                 <li key={m.id} className={m.senderId === me ? "mine" : ""}>
                   <span className="who">{m.sender.firstName} {m.sender.lastName}{several && `, ${m.establishment?.name ?? "à tous"}`}, {dateTime(m.createdAt)}</span>
                   <p>{m.content}</p>
-                  {m.attachmentUrl && /^https?:/.test(m.attachmentUrl) && <a href={m.attachmentUrl} target="_blank" rel="noreferrer">Ouvrir la pièce jointe</a>}
+                  {m.attachmentUrl && <Attachment url={m.attachmentUrl} label="Télécharger la pièce jointe" />}
                 </li>
               ))}
             </ol>
@@ -50,7 +51,7 @@ export function Messages({ requestId, hotels }: { requestId: string; hotels?: { 
       </Load>
       <Form key={formKey} submit={several && !hotel ? "Envoyer à tous" : "Envoyer le message"} onSend={async (d) => {
         const file = d.get("file");
-        const attachmentUrl = file instanceof File && file.size ? await uploadFile(file) : undefined;
+        const attachmentUrl = file instanceof File && file.size ? await uploadFile(file, true) : undefined;
         await api(path, "POST", { content: text(d, "content"), attachmentUrl, establishmentId: hotel || undefined });
         await refresh(path);
         setFormKey((k) => k + 1);

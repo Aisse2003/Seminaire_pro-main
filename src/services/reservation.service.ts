@@ -7,6 +7,7 @@ import { badRequest, conflict, forbidden, notFound } from "../utils/errors";
 import { newReference } from "../utils/reference";
 import { assertBedroomsAvailable, lockEstablishment, lockReservation, occupying, overlapping } from "./availability.service";
 import { NotificationService } from "./notification.service";
+import { refundDue } from "./payment.service";
 
 const NOT_FOUND = "Réservation non trouvée.";
 
@@ -31,9 +32,10 @@ export class ReservationService {
     const organizationId = requireOrg(user);
     const quote = await prisma.quote.findFirst({
       where: { id: input.quoteId, eventRequest: { organizationId } },
-      include: { eventRequest: true },
+      include: { eventRequest: true, establishment: { select: { status: true } } },
     });
     if (!quote) throw notFound("Devis non trouvé.");
+    if (quote.establishment.status !== "ACTIVE") throw conflict("Cet établissement n'est plus disponible sur la plateforme.", "HOTEL_UNAVAILABLE");
 
     const now = new Date();
     const startDate = new Date(input.startDate);
@@ -181,12 +183,13 @@ export class ReservationService {
         },
         invoices: true,
         payments: true,
+        refunds: { orderBy: { createdAt: "asc" } },
         review: true,
       },
     });
     if (!reservation) throw notFound(NOT_FOUND);
     assertOwner(reservation, user, NOT_FOUND);
-    return reservation;
+    return { ...reservation, refundDueCfa: await refundDue(prisma, reservation) };
   }
 
   /**
@@ -263,7 +266,7 @@ export class ReservationService {
    * Cancels a reservation.
    */
   static async cancel(reservationId: string, user: TokenPayload, reason?: string) {
-    const updated = await prisma.$transaction(async (tx) => {
+    const { updated, due } = await prisma.$transaction(async (tx) => {
       await lockReservation(tx, reservationId);
       const reservation = await tx.reservation.findUnique({ where: { id: reservationId } });
       if (!reservation) throw notFound(NOT_FOUND);
@@ -288,12 +291,15 @@ export class ReservationService {
         },
       });
 
-      return cancelled;
+      return { updated: cancelled, due: await refundDue(tx, cancelled) };
     });
 
     const body = `${updated.bookingNumber}. Motif : ${updated.cancelledReason}`;
     await NotificationService.notifyHotels([updated.establishmentId], "Réservation annulée", body, undefined, user.userId);
     await NotificationService.notifyOrganization(updated.organizationId, "Réservation annulée", body, undefined, user.userId);
+    if (due) {
+      await NotificationService.notifyHotels([updated.establishmentId], "Remboursement à traiter", `${due} FCFA déjà reçus pour la réservation ${updated.bookingNumber}, annulée.`, ["HOTEL_ADMIN", "HOTEL_FINANCE"]);
+    }
     return updated;
   }
 }

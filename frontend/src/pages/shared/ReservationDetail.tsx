@@ -25,7 +25,7 @@ export default function ReservationDetail() {
   const orgSide = space === "organisation";
   const refresh = useRefresh();
   const toast = useToast();
-  const [modal, setModal] = useState<"" | "APPROVED" | "REJECTED" | "pay" | "cancel" | "review" | "change">("");
+  const [modal, setModal] = useState<"" | "APPROVED" | "REJECTED" | "pay" | "cancel" | "review" | "change" | "refund">("");
   const q = useApi<Reservation>(`/reservations/${id}`);
   const close = () => setModal("");
   const done = async (m: string) => { await refresh("/reservations", "/organizations/dashboard", "/establishments/dashboard"); close(); toast(m); };
@@ -44,6 +44,11 @@ export default function ReservationDetail() {
         const total = num(r.totalPriceCfa);
         const paid = (r.payments ?? []).filter((p) => p.status === "SUCCESS").reduce((s, p) => s + num(p.amountCfa), 0);
         const left = Math.max(0, total - paid);
+        const cancelled = r.status === "CANCELLED";
+        const refunds = r.refunds ?? [];
+        const refunded = refunds.reduce((s, x) => s + num(x.amountCfa), 0);
+        const kept = refunds.reduce((s, x) => s + num(x.keptCfa), 0);
+        const refundDue = r.refundDueCfa ?? 0;
         const settled = left === 0 || ["FULLY_PAID", "ACTIVITE_REALISEE", "CLOTUREE"].includes(r.status);
         const step = r.status === "CANCELLED" ? -1 : settled ? 3 : r.status === "DEPOSIT_PAID" ? 2 : r.status === "CONFIRMED" ? 1 : 0;
         const canPay = orgSide && !settled && ["CONFIRMED", "DEPOSIT_PAID"].includes(r.status) && can(session, "pay");
@@ -88,7 +93,17 @@ export default function ReservationDetail() {
 
                 <section className="block">
                   <h2>Paiements</h2>
-                  <Facts items={[["Total", fcfa(total)], ["Acompte demandé (30 %)", fcfa(r.depositPriceCfa)], ["Déjà payé", fcfa(paid)], ["Reste à payer", <strong>{fcfa(left)}</strong>]]} />
+                  <Facts items={[
+                    ["Total", fcfa(total)],
+                    ["Acompte demandé (30 %)", cancelled ? null : fcfa(r.depositPriceCfa)],
+                    ["Déjà payé", fcfa(paid)],
+                    ["Reste à payer", cancelled ? null : <strong>{fcfa(left)}</strong>],
+                    ["Remboursé", refunded ? fcfa(refunded) : null],
+                    ["Conservé par l'établissement", kept ? fcfa(kept) : null],
+                    ["À rembourser", refundDue ? <strong>{fcfa(refundDue)}</strong> : null],
+                  ]} />
+                  {refundDue > 0 && orgSide && <p className="notice" style={{ marginTop: "1rem" }}>L'établissement doit traiter ce remboursement{cancelled ? ", selon ses conditions d'annulation" : ""}. Vous serez prévenu dès qu'il l'aura enregistré.</p>}
+                  {refunds.length > 0 && <ul className="approvals" style={{ marginTop: "1rem" }}>{refunds.map((x) => <li key={x.id}><strong>{dateTime(x.createdAt)}</strong><span>{[num(x.amountCfa) > 0 && `${fcfa(x.amountCfa)} remboursés`, num(x.keptCfa) > 0 && `${fcfa(x.keptCfa)} conservés`].filter(Boolean).join(", ")}</span>{x.note && <span className="muted" style={{ width: "100%" }}>{x.note}</span>}</li>)}</ul>}
                   {!!r.payments?.length && (
                     <table className="stack" style={{ marginTop: "1.2rem" }}>
                       <thead><tr><th>Référence</th><th>Moyen</th><th>Statut</th><th className="right">Montant</th></tr></thead>
@@ -96,6 +111,7 @@ export default function ReservationDetail() {
                     </table>
                   )}
                   <div className="actions" style={{ marginTop: "1rem" }}>
+                    {refundDue > 0 && !orgSide && can(session, "refund") && <button className="btn primary" onClick={() => setModal("refund")}>Enregistrer le remboursement</button>}
                     {r.payments?.some((p) => p.status === "PENDING") && <button className="btn quiet" disabled={q.isFetching} onClick={() => refresh(`/reservations/${id}`, "/reservations")}>{q.isFetching ? "Vérification…" : "Vérifier les paiements"}</button>}
                   </div>
                 </section>
@@ -145,6 +161,7 @@ export default function ReservationDetail() {
             {modal === "cancel" && (
               <Modal title="Annuler la réservation" onClose={close}>
                 <p style={{ marginBottom: "1rem" }}>Cette action est définitive et libère la salle. {r.establishment?.cancellationPolicy ? `Conditions : ${r.establishment.cancellationPolicy}` : "Des frais peuvent s'appliquer selon les conditions de l'établissement."}</p>
+                {paid > 0 && <p style={{ marginBottom: "1rem" }}><strong>{fcfa(paid)} déjà payés.</strong> {orgSide ? "L'établissement traitera le remboursement." : "Vous devrez ensuite enregistrer le remboursement."}</p>}
                 <Form danger submit="Annuler la réservation" onSend={async (d) => { await api(`/reservations/${r.id}/cancel`, "POST", { reason: text(d, "reason") }); await done("Réservation annulée"); }}>
                   <Field name="reason" label="Motif" area required />
                 </Form>
@@ -159,6 +176,19 @@ export default function ReservationDetail() {
                   close();
                   toast("Demande de modification envoyée");
                 }}><Field name="change" label="Modification souhaitée" area required placeholder="Nouvelles dates, nombre de participants, disposition…" /></Form>
+              </Modal>
+            )}
+            {modal === "refund" && (
+              <Modal title="Enregistrer le remboursement" onClose={close}>
+                <p style={{ marginBottom: "1rem" }}>Faites d'abord le virement au client, puis enregistrez-le ici. Reste à traiter : <strong>{fcfa(refundDue)}</strong>.</p>
+                <Form submit="Enregistrer" onSend={async (d) => {
+                  await api("/payments/refunds", "POST", { reservationId: r.id, amountCfa: Number(d.get("amountCfa")), keptCfa: Number(d.get("keptCfa") ?? 0), note: text(d, "note") });
+                  await done("Remboursement enregistré");
+                }}>
+                  <Field name="amountCfa" label="Montant remboursé (FCFA)" type="number" min={0} max={refundDue} defaultValue={refundDue} required wide />
+                  {cancelled && <Field name="keptCfa" label="Montant conservé (FCFA)" type="number" min={0} max={refundDue} defaultValue={0} hint="Selon vos conditions d'annulation. Le client en voit le motif" wide />}
+                  <Field name="note" label={cancelled ? "Référence du virement, ou motif du montant conservé" : "Référence du virement"} area />
+                </Form>
               </Modal>
             )}
             {modal === "pay" && <PayModal reservation={r} paid={paid} left={left} onClose={close} />}

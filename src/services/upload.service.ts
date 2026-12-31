@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import fs from "fs";
 import path from "path";
 import { env } from "../config/env";
-import { badRequest } from "../utils/errors";
+import { badRequest, notFound } from "../utils/errors";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -17,19 +17,30 @@ function extensionOf(file: Buffer): string | null {
 
 export class UploadService {
   static readonly directory = path.resolve(env.UPLOAD_DIR);
+  static readonly documentDirectory = path.resolve(env.DOCUMENT_DIR);
 
   /**
    * Saves an image or a PDF under a random name and returns that name.
+   * With an owner (organization or hotel id), the file is private and kept in that owner's folder.
    */
-  static async save(contentBase64: string): Promise<string> {
+  static async save(contentBase64: string, ownerId?: string): Promise<string> {
     const file = Buffer.from(contentBase64.replace(/^data:[^,]*,/, ""), "base64");
     if (file.length > MAX_BYTES) throw badRequest("Le fichier dépasse 5 Mo.", "TOO_LARGE");
     const extension = extensionOf(file);
     if (!extension) throw badRequest("Format non accepté. Envoyez une image JPG, PNG ou WebP, ou un PDF.", "BAD_FILE_TYPE");
 
-    await fs.promises.mkdir(this.directory, { recursive: true });
+    const directory = ownerId ? path.join(this.documentDirectory, ownerId) : this.directory;
+    await fs.promises.mkdir(directory, { recursive: true });
     const name = `${randomUUID()}.${extension}`;
-    await fs.promises.writeFile(path.join(this.directory, name), file);
+    await fs.promises.writeFile(path.join(directory, name), file);
     return name;
+  }
+
+  /** Path on disk of a private document. The two parts come from the address: only our own names are accepted. */
+  static async documentPath(ownerId: string, name: string): Promise<string> {
+    if (!/^[0-9a-f-]{36}$/.test(ownerId) || !/^[0-9a-f-]{36}\.(png|jpg|webp|pdf)$/.test(name)) throw notFound("Document non trouvé.");
+    const file = path.join(this.documentDirectory, ownerId, name);
+    await fs.promises.access(file).catch(() => { throw notFound("Document non trouvé."); });
+    return file;
   }
 }

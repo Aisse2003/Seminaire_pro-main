@@ -117,6 +117,10 @@ export const AccountStatusSchema = z.object({
   status: z.enum(["ACTIVE", "SUSPENDED", "DEACTIVATED"]),
 });
 
+export const ValidateHotelSchema = z.object({
+  approve: z.boolean(),
+});
+
 export const SubscriptionSchema = z.object({
   tier: z.enum(["GRATUITE", "STANDARD", "PROFESSIONNELLE", "PREMIUM"]),
 });
@@ -215,6 +219,9 @@ export const CreateAvailabilityBlockSchema = z.object({
   priceMultiplier: z.number().positive().default(1.0),
 }).refine((d) => d.endDate > d.startDate, { path: ["endDate"], message: "La fin doit être après le début" });
 
+/** A private document sent through /uploads, or the web link of an attachment older than private documents */
+const attachment = z.string().regex(/^(\/uploads\/documents\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg|webp|pdf)|https?:\/\/\S+)$/, "Pièce jointe non valide");
+
 // ====================================================
 // MODULE 4: EVENT REQUEST & MESSAGING DTOS
 // ====================================================
@@ -230,7 +237,7 @@ export const CreateEventRequestSchema = z.object({
   preferredCity: z.string().min(2),
   /** A draft is only visible to the organization and may have no hotel yet */
   draft: z.boolean().default(false),
-  attachmentUrl: z.string().url().optional(),
+  attachmentUrl: attachment.optional(),
   targetEstablishmentIds: z.array(z.string().uuid()),
   responseDeadline: z.string().datetime(),
   specialRequests: z.string().optional(),
@@ -243,7 +250,7 @@ export const DeclineRequestSchema = z.object({
 
 export const SendMessageSchema = z.object({
   content: z.string().min(1, "Le contenu du message ne peut pas être vide"),
-  attachmentUrl: z.string().url().optional(),
+  attachmentUrl: attachment.optional(),
   /** For an organization: one hotel only. Empty = all targeted hotels */
   establishmentId: z.string().uuid().optional(),
 });
@@ -301,6 +308,15 @@ export const InitiatePaymentSchema = z.object({
   customerPhone: z.string().optional(),
 });
 
+export const RecordRefundSchema = z.object({
+  reservationId: z.string().uuid(),
+  amountCfa: z.number().int().nonnegative(),
+  /** Part kept by the hotel under its cancellation policy */
+  keptCfa: z.number().int().nonnegative().default(0),
+  note: z.string().trim().max(500).optional(),
+}).refine((d) => d.amountCfa + d.keptCfa > 0, { path: ["amountCfa"], message: "Indiquez un montant" })
+  .refine((d) => !d.keptCfa || !!d.note, { path: ["note"], message: "Expliquez pourquoi une partie est conservée" });
+
 export const PaymentWebhookSchema = z.object({
   transactionRef: z.string().min(1),
   status: z.enum(["SUCCESS", "FAILED"]),
@@ -308,6 +324,8 @@ export const PaymentWebhookSchema = z.object({
 
 export const UploadSchema = z.object({
   contentBase64: z.string().min(1, "Fichier requis"),
+  /** Attachment of a request or a message: only its participants can open it. Photos stay public */
+  isPrivate: z.boolean().default(false),
 });
 
 // ====================================================
@@ -350,4 +368,5 @@ export type CreateQuoteInput = z.infer<typeof CreateQuoteSchema>;
 export type HoldOptionInput = z.infer<typeof HoldOptionSchema>;
 export type SubmitApprovalInput = z.infer<typeof SubmitApprovalSchema>;
 export type InitiatePaymentInput = z.infer<typeof InitiatePaymentSchema>;
+export type RecordRefundInput = z.infer<typeof RecordRefundSchema>;
 export type CreateReviewInput = z.infer<typeof CreateReviewSchema>;

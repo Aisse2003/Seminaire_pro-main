@@ -3,6 +3,7 @@ import { EventRequestController } from "../controllers/eventRequest.controller";
 import { authenticate } from "../middlewares/auth.middleware";
 import { authorizeRoles } from "../middlewares/rbac.middleware";
 import { validate } from "../middlewares/validate.middleware";
+import { MESSAGE_ROLES, REQUEST_ROLES } from "../services/eventRequest.service";
 import { CreateEventRequestSchema, DeclineRequestSchema, SendMessageSchema } from "../dtos";
 
 const router = Router();
@@ -31,7 +32,7 @@ router.get(
 
 router.get(
   "/:id",
-  authorizeRoles(["ORG_ADMIN", "ORG_REQUESTER", "ORG_LOGISTICS", "ORG_FINANCE", "ORG_APPROVER", "HOTEL_ADMIN", "HOTEL_COMMERCIAL", "HOTEL_RESERVATION"]),
+  authorizeRoles(REQUEST_ROLES),
   EventRequestController.getById
 );
 
@@ -47,13 +48,13 @@ router.post(
 
 router.get(
   "/:id/messages",
-  authorizeRoles(["ORG_ADMIN", "ORG_REQUESTER", "ORG_LOGISTICS", "HOTEL_ADMIN", "HOTEL_COMMERCIAL"]),
+  authorizeRoles(MESSAGE_ROLES),
   EventRequestController.getMessages
 );
 
 router.post(
   "/:id/messages",
-  authorizeRoles(["ORG_ADMIN", "ORG_REQUESTER", "ORG_LOGISTICS", "HOTEL_ADMIN", "HOTEL_COMMERCIAL"]),
+  authorizeRoles(MESSAGE_ROLES),
   validate(SendMessageSchema),
   EventRequestController.sendMessage
 );

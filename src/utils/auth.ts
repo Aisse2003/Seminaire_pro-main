@@ -11,6 +11,8 @@ export interface TokenPayload {
   orgRole?: string;
   hotelId?: string;
   hotelRole?: string;
+  /** Issue date in seconds, added by the JWT library */
+  iat?: number;
 }
 
 /**
